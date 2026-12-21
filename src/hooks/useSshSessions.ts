@@ -9,10 +9,13 @@ export interface SshSession {
   user: string;
   keyPath: string;
   note: string;
+  group?: string;
+  environment?: string;
+  favorite?: boolean;
 }
 
 // SSH 会话列表。存的是「怎么拼那条 ssh 命令」，**不含密码**——
-// 密码交互在 PTY 里由 ssh 自己完成，Brace 全程不接触 SSH 凭据
+// 工作区登录和系统 OpenSSH 共用会话配置，不持久化口令。
 export function useSshSessions() {
   const [sessions, setSessions] = useState<SshSession[]>([]);
   // 系统里 ssh 客户端的路径。null 表示没找到，此时整个 SSH 入口都该收起来，

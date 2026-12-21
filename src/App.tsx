@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import type { SearchAddon } from "@xterm/addon-search";
 import TerminalView from "./components/TerminalView";
+import RemoteWorkspace from "./components/RemoteWorkspace";
 import FileTree from "./components/FileTree";
 import PreviewPanel from "./components/PreviewPanel";
 import GitPanel from "./components/GitPanel";
@@ -164,6 +165,8 @@ function App() {
   };
 
   const ssh = useSshSessions();
+  const [remoteSidebar, setRemoteSidebar] = useState<HTMLDivElement | null>(null);
+  const [serversOpen, setServersOpen] = useState(false);
   // 起不来的时候必须说话。点了菜单没反应，用户只会以为界面坏了
   const [notice, setNotice] = useState("");
 
@@ -222,9 +225,15 @@ function App() {
     [openTab, defaultShell, activeCwd],
   );
 
+  const requestClose = useCallback((id: string) => {
+    if (document.getElementById("dirty-" + id) &&
+        !window.confirm(lang === "zh" ? "关闭标签将丢失未保存的远程修改。继续？" : "Discard unsaved remote edits and close this tab?")) return;
+    removeTab(id);
+  }, [lang, removeTab]);
+
   const closeTab = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    removeTab(id);
+    requestClose(id);
   };
 
   const tabLabel = (tab: Tab) => {
@@ -374,7 +383,7 @@ function App() {
         addTab();
       } else if (!e.shiftKey && e.code === "KeyW") {
         stop();
-        removeTab(activeId);
+        requestClose(activeId);
       } else if (e.code === "Tab") {
         stop();
         switchTab(e.shiftKey ? -1 : 1);
@@ -399,7 +408,7 @@ function App() {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [addTab, removeTab, switchTab, activeId, setFontSize]);
+  }, [addTab, requestClose, switchTab, activeId, setFontSize]);
 
   return (
     <LangContext.Provider value={{ lang, setLang, t }}>
@@ -421,7 +430,8 @@ function App() {
                 className={
                   "tab" +
                   (tab.id === activeId ? " active" : "") +
-                  (tab.id in exitedMap ? " exited" : "")
+                  (tab.id in exitedMap ? " exited" : "") +
+                  (tab.shellType==="workspace" && tab.args[1]==="production" ? " ssh-production" : "")
                 }
                 onClick={() => setActiveId(tab.id)}
               >
@@ -452,7 +462,7 @@ function App() {
               <button className="tab-add" title={t("tab.new", { mod: shortcutMod })} onClick={() => addTab()}>
                 <span className="tab-add-icon" aria-hidden="true">+</span>
               </button>
-              {shells.length > 1 && (
+              {(shells.length > 1 || ssh.sessions.length > 0) && (
                 <button
                   className="tab-add-caret"
                   title={t("tab.selectShell")}
@@ -464,6 +474,7 @@ function App() {
                   <span className="tab-caret-icon" aria-hidden="true">⌄</span>
                 </button>
               )}
+              <button className="ssh-launch" onClick={() => setServersOpen(true)}>SSH</button>
               {shellMenu && (
                 <div className="shell-menu" onClick={(e) => e.stopPropagation()}>
                   {shells.map((s) => (
@@ -569,6 +580,7 @@ function App() {
         <div className="body">
           <aside className="sidebar" style={{ flexBasis: sidebarWidth }}>
             {activeIsRemote ? (
+              activeTab?.shellType === "workspace" ? <div className="remote-sidebar" ref={setRemoteSidebar} /> :
               <div className="sidebar-remote">{t("sidebar.remote")}</div>
             ) : (
             <FileTree
@@ -590,8 +602,10 @@ function App() {
           />
 
           <main className="main">
-            {tabs.map((tab) => (
-              <TerminalView
+            {tabs.map((tab) => {
+              const View = tab.shellType === "workspace" ? RemoteWorkspace : TerminalView;
+              return <View
+                sidebar={remoteSidebar}
                 key={tab.id}
                 sessionId={tab.id}
                 active={tab.id === activeId}
@@ -607,16 +621,16 @@ function App() {
                 args={tab.args}
                 onRegisterSearch={registerSearch}
                 onRegisterInsert={registerInsert}
-                debugInput={debugInput}
+                debugInput={debugInput && !isRemoteTab(tab)}
                 onUnregisterSearch={unregisterSearch}
                 onExit={markExited}
                 onRestarted={clearExited}
-              />
-            ))}
+              />;
+            })}
             {tabs.length === 0 && (
               <div className="empty-hint">{t("main.empty", { mod: shortcutMod })}</div>
             )}
-            {preview && (
+            {preview && !activeIsRemote && (
               <PreviewPanel
                 path={preview.path}
                 name={preview.name}
@@ -649,8 +663,14 @@ function App() {
       )}
 
       <SettingsPanel
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        open={settingsOpen || serversOpen}
+        serversOpen={serversOpen}
+        onConnect={(s) => {
+          setServersOpen(false);
+          setSettingsOpen(false);
+          openTab({ cwd: "", shellPath: "", shellType: "workspace", args: [s.id, s.environment || "", sshLabel(s)] });
+        }}
+        onClose={() => { setSettingsOpen(false); setServersOpen(false); }}
         currentTheme={theme.id}
         onSelectTheme={setTheme}
         hasBg={!!bgImage}

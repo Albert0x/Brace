@@ -22,7 +22,7 @@ interface StoredTab {
 // 不会生效（那是远端的 shell，不受我们控制），所以 cwd 会一直停在连接前的本地
 // 目录——文件树、git 装饰、配置组徽标全都必须据此关掉，否则它们显示的是本地
 // 状态却看着像远程的
-export const isRemoteTab = (tab: Tab | undefined) => tab?.shellType === "ssh";
+export const isRemoteTab = (tab: Tab | undefined) => tab?.shellType === "ssh" || tab?.shellType === "workspace";
 
 // 关掉再打开时把上次的标签组（shell + 目录）原样开回来。存的是 shell 和目录，
 // 不是 tab id——PTY 会话是新的，id 每次重新生成

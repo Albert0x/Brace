@@ -118,7 +118,9 @@ export const MESSAGES: Record<Lang, Record<string, string>> = {
     "sidebar.remote":
       "Remote session — the local file tree does not apply here.",
     "ssh.sub":
-      "Saved ssh targets. Brace assembles an ssh command and runs the system client; it is not an SSH implementation of its own.",
+      "Enter a host and username, save, then open a workspace for terminal and files. Default port 22.",
+    "ssh.pick": "Browse",
+    "ssh.workspace": "Open SSH + SFTP",
     "ssh.list": "Sessions",
     "ssh.new": "New session",
     "ssh.remove": "Remove",
@@ -131,11 +133,11 @@ export const MESSAGES: Record<Lang, Record<string, string>> = {
     "ssh.port": "Port",
     "ssh.keyPath": "Identity file",
     "ssh.note": "Note",
-    "ssh.inheritConfig": "from ~/.ssh/config",
+    "ssh.inheritConfig": "Optional",
     "ssh.blankMeansConfig":
-      "Leave a field blank and it is left off the command line entirely, so ~/.ssh/config decides — including Host aliases and ProxyJump.",
+      "For ~/.ssh/config aliases or ProxyJump, use system OpenSSH from the new tab menu (terminal only).",
     "ssh.noPassword":
-      "No password field, by design. ssh asks for it in the terminal; Brace never handles SSH credentials. For unattended login use a key.",
+      "Leave the key blank to use a password. Passwords and passphrases are never saved.",
     "ssh.needHost": "Session “{name}” has no host address.",
     "ssh.noClient":
       "No ssh client found. On Windows 10 and later this ships with the OpenSSH optional feature.",
@@ -351,7 +353,9 @@ export const MESSAGES: Record<Lang, Record<string, string>> = {
     "settings.ssh": "SSH",
     "sidebar.remote": "远程会话——本地文件树在这里不适用。",
     "ssh.sub":
-      "保存好的 ssh 目标。Brace 只是拼一条 ssh 命令交给系统自带的客户端，本身不是一个 SSH 实现。",
+      "填写主机地址和用户名，保存后打开工作区，即可连接终端并管理文件。端口默认 22。",
+    "ssh.pick": "选择文件",
+    "ssh.workspace": "打开 SSH + SFTP 工作区",
     "ssh.list": "会话",
     "ssh.new": "新建会话",
     "ssh.remove": "删除",
@@ -364,11 +368,11 @@ export const MESSAGES: Record<Lang, Record<string, string>> = {
     "ssh.port": "端口",
     "ssh.keyPath": "私钥路径",
     "ssh.note": "备注",
-    "ssh.inheritConfig": "跟随 ~/.ssh/config",
+    "ssh.inheritConfig": "可选",
     "ssh.blankMeansConfig":
-      "留空的字段压根不会出现在命令行里，交给 ~/.ssh/config 决定——包括 Host 别名和 ProxyJump。",
+      "需要 ~/.ssh/config 别名或跳板机时，请从新建标签下拉菜单使用系统 OpenSSH（仅终端）。",
     "ssh.noPassword":
-      "这里没有密码字段，而且不会有。密码由 ssh 自己在终端里问，Brace 全程不接触 SSH 凭据；要免密就用密钥。",
+      "私钥留空时使用密码登录。密码和私钥口令仅在连接时输入，不会保存。",
     "ssh.needHost": "会话「{name}」没有填主机地址。",
     "ssh.noClient":
       "没有找到 ssh 客户端。Windows 10 及以后可在「可选功能」里安装 OpenSSH 客户端。",

@@ -52,6 +52,6 @@ export function relativeTime(at: number, now: number): { key: string; n?: number
 // SSH 是远端的 shell，集成脚本不在那边跑
 export function historyUnsupportedReason(shellType: string | undefined): string | null {
   if (shellType === "cmd") return "history.noCmd";
-  if (shellType === "ssh") return "history.noSsh";
+  if (shellType === "ssh" || shellType === "workspace") return "history.noSsh";
   return null;
 }
