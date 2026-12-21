@@ -2,6 +2,7 @@
 //
 // 拆分前是一个 2800 行的 lib.rs，PTY、文件系统、git、密钥加密、用量统计、
 // shell 探测七个互不相干的领域挤在一起，加上 macOS 的 cfg 分支之后更难读了。
+mod ai;
 mod diagnostics;
 mod fs_ops;
 mod git;
@@ -65,7 +66,8 @@ pub fn run() {
             remote::transfer::pick_source,
             remote::ops::remote_exec,
             remote::ops::remote_advice,
-            remote::ops::ai_destination,
+            ai::ai_destination,
+            ai::ai_draft_command,
             remote::ops::build_web,
             remote::ops::project_kind,
             remote::remote_probe,
