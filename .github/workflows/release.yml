@@ -58,6 +58,29 @@ jobs:
             fi
           done
 
+      # 更新说明从 docs/release-notes/<tag>.md 来，跟着 release PR 一起提交。
+      # 第一行是一句话摘要：更新弹窗把 latest.json 的 notes 当纯文本显示，
+      # 整篇 markdown 塞进去会满屏 ## 和 **。其余部分是 release 页面的正文。
+      # 放在构建之前检查：缺文件就别白跑十分钟构建
+      - name: Read release notes
+        id: notes
+        shell: bash
+        run: |
+          file="docs/release-notes/${GITHUB_REF_NAME}.md"
+          if [ ! -f "$file" ]; then
+            echo "::error::缺少 $file —— 在 release PR 里写好更新说明再打 tag"
+            exit 1
+          fi
+          summary=$(head -n1 "$file" | tr -d '\r')
+          case "$summary" in
+            ""|"#"*)
+              echo "::error::$file 第一行必须是一句纯文本摘要（不能空、不能是标题），它会显示在用户的更新弹窗里"
+              exit 1;;
+          esac
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          echo "摘要：$summary"
+
       - name: Build, sign and draft release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -69,6 +92,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Brace ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.summary }}
           # 草稿发布是有意的安全阀：草稿不参与 releases/latest 解析，
           # 所以在你亲自检查并点下 Publish 之前，更新器不会把它推给任何人
           releaseDraft: true
@@ -91,4 +115,26 @@ jobs:
               exit 1
             fi
           done
-          echo "附件齐全。草稿已就绪，去 Releases 页面检查后手动 Publish。"
+          echo "附件齐全。"
+
+      # tauri-action 把 releaseBody 同时写进 release 正文和 latest.json 的 notes。
+      # 上面只给了它一句摘要（notes 要短），这里再把 release 正文换成完整说明。
+      # 然后回读线上的 latest.json 确认 notes 真的非空——以前它一直是空字符串，
+      # 用户点「检查更新」只看到版本号，不知道更新了什么
+      - name: Fill release body and verify update notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES_FILE: ${{ steps.notes.outputs.file }}
+        run: |
+          gh release edit "$GITHUB_REF_NAME" --notes-file "$NOTES_FILE"
+          gh release download "$GITHUB_REF_NAME" -p latest.json -O latest.check.json --clobber
+          node -e '
+            const d = JSON.parse(require("fs").readFileSync("latest.check.json", "utf8"));
+            if (!d.notes || !d.notes.trim()) {
+              console.error("::error::latest.json 的 notes 为空 —— 不要发布这个草稿");
+              process.exit(1);
+            }
+            console.log("latest.json notes: " + d.notes);
+          '
+          echo "草稿已就绪，去 Releases 页面检查后手动 Publish。"
