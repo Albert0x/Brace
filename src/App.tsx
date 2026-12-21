@@ -14,6 +14,7 @@ import {
 } from "./components/GitPanel";
 import StatusBar from "./components/StatusBar";
 import HistoryPanel from "./components/HistoryPanel";
+import AiDraftPanel from "./components/AiDraftPanel";
 import { useTabs, isRemoteTab, type Tab } from "./hooks/useTabs";
 import { useSshSessions, sshLabel } from "./hooks/useSshSessions";
 import { useUsage } from "./hooks/useUsage";
@@ -206,6 +207,7 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitPanelOpen, setGitPanelOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   // 文件预览：单击文件在侧边打开
   const [preview, setPreview] = useState<{ path: string; name: string } | null>(
     null,
@@ -391,6 +393,9 @@ function App() {
         // 必须在这里拦下：不拦的话 xterm 会把 Ctrl+H 当退格发给 shell
         stop();
         setHistoryOpen(true);
+      } else if (e.shiftKey && e.code === "KeyK") {
+        stop();
+        setAiOpen(true);
       } else if (!e.shiftKey && e.code === "KeyF") {
         stop();
         searchInputRef.current?.focus();
@@ -543,6 +548,13 @@ function App() {
                 </span>
               )}
             </div>
+            <button
+              className="icon-btn"
+              title={t("toolbar.ai")}
+              onClick={() => setAiOpen(true)}
+            >
+              <span aria-hidden="true">✦</span>
+            </button>
             <button
               className="icon-btn"
               title={t("toolbar.history")}
@@ -708,6 +720,14 @@ function App() {
           shellType={activeTab?.shellType}
           onInsert={insertIntoActive}
           onClose={() => setHistoryOpen(false)}
+        />
+      )}
+
+      {aiOpen && (
+        <AiDraftPanel
+          shellType={activeTab?.shellType}
+          onInsert={insertIntoActive}
+          onClose={() => setAiOpen(false)}
         />
       )}
 

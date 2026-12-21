@@ -2214,3 +2214,43 @@ body,
 .hist-confirm button:first-child {
   color: #e06c75;
 }
+
+/* AI 起草命令：沿用命令历史面板的外壳，高度随内容 */
+.ai-panel {
+  height: auto;
+  max-height: 70vh;
+}
+.ai-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+.ai-cmd {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  background: var(--ht-hover);
+  border: 1px solid var(--ht-border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: var(--ht-fg);
+  font-family: var(--mono);
+  font-size: 13px;
+  outline: none;
+}
+.ai-cmd:focus {
+  border-color: var(--ht-accent);
+}
+.ai-cmd.risky {
+  border-color: #e06c75;
+}
+.ai-risky {
+  font-size: 12px;
+  color: #e06c75;
+}
+.ai-explain {
+  font-size: 12px;
+  color: var(--ht-dim);
+}

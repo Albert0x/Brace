@@ -36,6 +36,14 @@ const TEMPLATES: Record<string, ProfileVar[]> = {
   ],
 };
 
+// AI 起草命令 / 远程排障用的 OpenAI 兼容端点预设。点了就覆盖地址和模型（非密钥，用户明确点的），
+// 密钥只补空行不碰已有值。模型名只给长期稳定的别名，OpenAI 的留空让用户自己填
+const AI_PRESETS: Record<string, { base: string; model: string }> = {
+  openai: { base: "https://api.openai.com/v1", model: "" },
+  deepseek: { base: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
+};
+
 // 环境变量配置组编辑面板（挂在设置面板的一个 tab 里）。
 // 自己负责 load/save，改完通过 onChanged 通知外面刷新状态栏那颗徽标
 export default function ProfilePanel({ onChanged }: { onChanged: () => void }) {
@@ -121,6 +129,23 @@ export default function ProfilePanel({ onChanged }: { onChanged: () => void }) {
       // 顺手清掉用户没填名字的空行，避免模板追加后表里夹着一堆空行
       return [...vars.filter((v) => v.key.trim()), ...add];
     });
+
+  const applyAiPreset = (name: string) => {
+    const p = AI_PRESETS[name];
+    if (!p) return;
+    setVars((vars) => {
+      const next = vars.filter((v) => v.key.trim());
+      const put = (key: string, value: string) => {
+        const i = next.findIndex((v) => v.key.trim().toUpperCase() === key);
+        if (i >= 0) next[i] = { ...next[i], value, secret: false, hasValue: false };
+        else next.push({ ...V(key), value });
+      };
+      put("OPENAI_BASE_URL", p.base);
+      put("OPENAI_MODEL", p.model);
+      if (!next.some((v) => v.key.trim().toUpperCase() === "OPENAI_API_KEY")) next.push(V("OPENAI_API_KEY"));
+      return next;
+    });
+  };
 
   const fillSystemProxy = async () => {
     setError("");
@@ -227,6 +252,17 @@ export default function ProfilePanel({ onChanged }: { onChanged: () => void }) {
             <button className="prof-btn" onClick={fillSystemProxy}>
               {t("profiles.useSystemProxy")}
             </button>
+            <select
+              className="prof-btn"
+              value=""
+              title={t("profiles.aiPresetHint")}
+              onChange={(e) => applyAiPreset(e.target.value)}
+            >
+              <option value="">{t("profiles.aiPreset")}</option>
+              <option value="openai">OpenAI</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="qwen">{t("profiles.aiQwen")}</option>
+            </select>
           </div>
 
           <div className="settings-section-title">{t("profiles.vars")}</div>
