@@ -1,4 +1,5 @@
 import { useT } from "../i18n";
+import Icon from "./Icon";
 import type { GitStatus } from "./FileTree";
 import type { useProfiles } from "../hooks/useProfiles";
 import type { useUsage } from "../hooks/useUsage";
@@ -78,17 +79,17 @@ export default function StatusBar({
   return (
     <footer className="statusbar">
       <div className="status-left">
-        <span>◧ Files</span>
         {!remote && (
         <span
           className={"status-git" + (gitStatus?.isRepo ? " clickable" : "")}
           onClick={() => gitStatus?.isRepo && onOpenGit()}
           title={gitStatus?.isRepo ? t("git.title") : ""}
         >
-          ⑂ {gitStatus?.branch || "—"}
-          {gitStatus && gitStatus.changedCount > 0
-            ? ` ±${gitStatus.changedCount}`
-            : ""}
+          <Icon name="gitBranch" size={12} />
+          {gitStatus?.branch || "—"}
+          {gitStatus && gitStatus.changedCount > 0 && (
+            <span className="status-git-count">±{gitStatus.changedCount}</span>
+          )}
         </span>
         )}
 
@@ -104,7 +105,8 @@ export default function StatusBar({
                 setMenuOpen((v) => !v);
               }}
             >
-              🔑 {active?.name.trim() || t("profiles.none")}
+              <Icon name="key" size={12} />
+              {active?.name.trim() || t("profiles.none")}
             </span>
             {menuOpen && (
               <div className="profile-menu" onClick={(e) => e.stopPropagation()}>
@@ -171,7 +173,8 @@ export default function StatusBar({
 
         {showPrompt && (
           <div className="usage-prompt">
-            <span>⚡ {t("usage.prompt")}</span>
+            <Icon name="zap" size={12} />
+            <span>{t("usage.prompt")}</span>
             <button className="usage-prompt-btn" onClick={enableUsage}>
               {t("usage.promptEnable")}
             </button>
@@ -180,7 +183,7 @@ export default function StatusBar({
               onClick={dismissPrompt}
               title={t("usage.promptDismiss")}
             >
-              ✕
+              <Icon name="x" size={12} />
             </button>
           </div>
         )}

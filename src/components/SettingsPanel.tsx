@@ -8,6 +8,8 @@ import ProfilePanel from "./ProfilePanel";
 import SshPanel from "./SshPanel";
 import { DEFAULT_COMMIT_TYPES } from "./GitPanel";
 import { THEMES, type Theme } from "../themes";
+import Icon, { type IconName } from "./Icon";
+import logo from "../assets/brace-logo.png";
 import { useLang, LANGS, type Lang } from "../i18n";
 import type { SshSession } from "../hooks/useSshSessions";
 
@@ -50,7 +52,9 @@ interface Props {
   scrollback: number;
   onScrollback: (v: number) => void;
   sshSessions: SshSession[];
-  serversOpen: boolean;
+  // 打开时要落到的页。SSH 按钮要 ssh，AI 起草没配置时要 profiles
+  requestTab: Tab | null;
+  onShowWelcome: () => void;
   onConnect: (session: SshSession) => void;
   sshClientPath: string | null;
   onSshChanged: () => void;
@@ -93,15 +97,15 @@ function Row({
   );
 }
 
-type Tab = "general" | "themes" | "profiles" | "ssh" | "about";
+export type Tab = "general" | "themes" | "profiles" | "ssh" | "about";
 
 export default function SettingsPanel(props: Props) {
   const { lang, setLang, t } = useLang();
   const [tab, setTab] = useState<Tab>("general");
-  const [wasOpen, setWasOpen] = useState(false);
-  if (wasOpen !== props.serversOpen) {
-    setWasOpen(props.serversOpen);
-    if (props.serversOpen) setTab("ssh");
+  const [lastRequest, setLastRequest] = useState<Tab | null>(null);
+  if (lastRequest !== props.requestTab) {
+    setLastRequest(props.requestTab);
+    if (props.requestTab) setTab(props.requestTab);
   }
   const [checking, setChecking] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<{
@@ -166,12 +170,12 @@ export default function SettingsPanel(props: Props) {
     e.target.value = "";
   };
 
-  const TABS: { id: Tab; key: string; icon: string }[] = [
-    { id: "general", key: "settings.general", icon: "⚙" },
-    { id: "themes", key: "settings.themes", icon: "🎨" },
-    { id: "profiles", key: "settings.profiles", icon: "🔑" },
-    { id: "ssh", key: "settings.ssh", icon: "🖥" },
-    { id: "about", key: "settings.about", icon: "ⓘ" },
+  const TABS: { id: Tab; key: string; icon: IconName }[] = [
+    { id: "general", key: "settings.general", icon: "settings" },
+    { id: "themes", key: "settings.themes", icon: "palette" },
+    { id: "profiles", key: "settings.profiles", icon: "key" },
+    { id: "ssh", key: "settings.ssh", icon: "server" },
+    { id: "about", key: "settings.about", icon: "info" },
   ];
 
   return (
@@ -215,12 +219,12 @@ export default function SettingsPanel(props: Props) {
               className={"settings-tab" + (tab === tb.id ? " active" : "")}
               onClick={() => setTab(tb.id)}
             >
-              <span className="settings-tab-icon">{tb.icon}</span>
+              <Icon name={tb.icon} size={14} />
               {t(tb.key)}
             </button>
           ))}
           <button className="settings-close" onClick={props.onClose} title={t("settings.close")}>
-            ×
+            <Icon name="x" size={16} />
           </button>
         </div>
 
@@ -233,11 +237,11 @@ export default function SettingsPanel(props: Props) {
 
               <div className="settings-section-title">{t("general.appearance")}</div>
               <div className="appearance-grid">
-                {[
-                  { id: "system", key: "appearance.system", icon: "🖥" },
-                  { id: "light", key: "appearance.light", icon: "☀" },
-                  { id: "dark", key: "appearance.dark", icon: "🌙" },
-                ].map((a) => (
+                {([
+                  { id: "system", key: "appearance.system", icon: "monitor" },
+                  { id: "light", key: "appearance.light", icon: "sun" },
+                  { id: "dark", key: "appearance.dark", icon: "moon" },
+                ] as const).map((a) => (
                   <div
                     key={a.id}
                     className={
@@ -245,7 +249,7 @@ export default function SettingsPanel(props: Props) {
                     }
                     onClick={() => props.onAppearance(a.id)}
                   >
-                    <div className="appearance-icon">{a.icon}</div>
+                    <Icon name={a.icon} size={20} className="appearance-icon" />
                     <div>{t(a.key)}</div>
                   </div>
                 ))}
@@ -450,7 +454,7 @@ export default function SettingsPanel(props: Props) {
               <h2 className="settings-h2">{t("settings.about")}</h2>
 
               <div className="about-card">
-                <div className="about-logo">⌘</div>
+                <img className="about-logo" src={logo} alt="" />
                 <div>
                   <div className="about-name">Brace</div>
                   <div className="about-tagline">{t("about.tagline")}</div>
@@ -606,6 +610,9 @@ export default function SettingsPanel(props: Props) {
                   onClick={() => openUrl(`${REPO_URL}/issues`).catch(console.error)}
                 >
                   {t("about.reportIssue")}
+                </button>
+                <button className="about-btn" onClick={props.onShowWelcome}>
+                  {t("about.showWelcome")}
                 </button>
               </div>
             </>
