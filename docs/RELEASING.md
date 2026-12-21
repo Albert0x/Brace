@@ -190,6 +190,28 @@ aren't, or the reverse.
 Run `cargo check --manifest-path src-tauri/Cargo.toml` so `Cargo.lock` picks up
 the new version, then commit all four files.
 
+### Write the release notes in the same PR
+
+Add `docs/release-notes/vx.y.z.md`. The workflow refuses to build without it.
+
+```markdown
+One plain-text sentence: what this update brings.
+
+## New: …
+
+Full notes in Markdown, as they should appear on the release page.
+```
+
+The **first line** is the summary. It goes into `latest.json` as `notes`, and the
+app shows it as plain text in the update prompt. It must be a single sentence
+with no Markdown heading; the workflow fails if it is empty or starts with `#`.
+Everything else, the summary included, becomes the release page body.
+
+Writing the notes before tagging is the point: `latest.json` is generated during
+the build, so notes added on the release page afterwards never reach it. Up to
+0.4.0 the notes were always empty for exactly this reason, and users checking
+for updates saw a version number with no explanation.
+
 ## 2. Merge through a PR
 
 Open a `chore/release-x.y.z` branch and let CI run. Merge commits are disabled
@@ -206,8 +228,11 @@ git push origin vx.y.z
 ## 4. The tag triggers the release workflow
 
 Pushing the tag runs `.github/workflows/release.yml` on a Windows runner. It
-checks the three version numbers against the tag, builds, signs, uploads the
-installer, its `.sig`, and `latest.json`, then opens the release **as a draft**.
+checks the three version numbers against the tag, reads
+`docs/release-notes/<tag>.md`, builds, signs, uploads the installer, its `.sig`,
+and `latest.json`, fills the release body from the notes file, then opens the
+release **as a draft**. It also downloads the generated `latest.json` again and
+fails if its `notes` are empty.
 
 Only plain version tags trigger it — the pattern is `v[0-9]+.[0-9]+.[0-9]+`.
 Pre-release tags such as `v0.1.8-macos-preview.1` are published by hand and
@@ -278,7 +303,7 @@ VERSION = 'x.y.z'
 sig = io.open(B + f'Brace_{VERSION}_x64-setup.exe.sig', encoding='utf-8').read().strip()
 data = {
     "version": VERSION,
-    "notes": "one-line summary shown in the update prompt",
+    "notes": "first line of docs/release-notes/vx.y.z.md",
     "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     "platforms": {
         "windows-x86_64": {
