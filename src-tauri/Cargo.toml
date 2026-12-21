@@ -17,6 +17,13 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+russh = { version = "0.66.2", default-features = false, features = ["ring", "key-rsa", "key-ecdsa", "key-encryption", "cipher-aes-gcm", "cipher-aes-ctr"] }
+russh-sftp = "4"
+tokio = { version = "1", features = ["macros", "process", "fs", "io-util", "sync", "time"] }
+rfd = "0.17"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+tempfile = "3"
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
@@ -55,3 +62,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
 ] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["process"] }
+rand = "0.10"

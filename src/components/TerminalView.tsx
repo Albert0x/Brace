@@ -10,7 +10,8 @@ import { useT } from "../i18n";
 import { altClickArrows, type Grid } from "./altClickMove";
 import "@xterm/xterm/css/xterm.css";
 
-interface Props {
+export interface TerminalProps {
+  remoteId?: string;
   sessionId: string;
   active: boolean;
   onCwd: (sessionId: string, path: string) => void;
@@ -52,7 +53,10 @@ export default function TerminalView({
   debugInput,
   onExit,
   onRestarted,
-}: Props) {
+  remoteId,
+}: TerminalProps) {
+  const transportId = remoteId ?? sessionId;
+  const resizeCommand = remoteId ? "remote_resize" : "pty_resize";
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -208,6 +212,7 @@ export default function TerminalView({
     // 这里不解析，原样交给后端——nonce 校验和密钥过滤都在那边。
     // cwd 用的是上一次 OSC 9;9 报的目录：脚本先报命令后报 cwd，所以这正是命令执行时的目录
     term.parser.registerOscHandler(6973, (data) => {
+      if (remoteId || shellType === "ssh") return true;
       invoke("history_report", {
         sessionId,
         payload: data,
@@ -216,7 +221,16 @@ export default function TerminalView({
       return true;
     });
 
+    if (remoteId) term.parser.registerOscHandler(7, data => {
+      try {
+        const uri = new URL(data);
+        if (uri.protocol === "file:") onCwd(sessionId, decodeURIComponent(uri.pathname));
+      } catch { return false; }
+      return true;
+    });
     term.parser.registerOscHandler(9, (data) => {
+      if (remoteId && data.startsWith("9;/")) onCwd(sessionId, data.slice(2));
+      if (remoteId || shellType === "ssh") return true;
       if (data.startsWith("9;")) {
         const path = data.slice(2);
         lastCwdRef.current = path;
@@ -251,8 +265,11 @@ export default function TerminalView({
     };
 
     // 必须等监听器真正注册完再建 PTY，否则 shell 启动瞬间的输出可能在监听器就位前就已发出而丢失
-    const unlistenPromise = listen<{ id: string; data: string }>("pty-output", (e) => {
-      if (e.payload.id === sessionId) term.write(e.payload.data);
+    const unlistenPromise = listen<{ id: string; data: string | number[] }>("pty-output", (e) => {
+      if (e.payload.id === transportId) {
+        const data = e.payload.data;
+        term.write(typeof data === "string" ? data : new Uint8Array(data));
+      }
     });
 
     // shell 退出。后端一直在发这个事件，但以前前端没有任何人在听，
@@ -260,7 +277,7 @@ export default function TerminalView({
     const unlistenExitPromise = listen<{ id: string; code: number | null }>(
       "pty-exit",
       (e) => {
-        if (e.payload.id !== sessionId) return;
+        if (e.payload.id !== transportId) return;
         exitedRef.current = true;
         const code = e.payload.code ?? null;
         term.write(
@@ -271,8 +288,18 @@ export default function TerminalView({
         onExit(sessionId, code);
       },
     );
-    unlistenPromise.then(() => {
+    Promise.all([unlistenPromise, unlistenExitPromise]).then(() => {
       if (disposed) return;
+      if (remoteId) {
+        invoke("remote_start", { id: remoteId, rows: term.rows, cols: term.cols })
+          .catch((e) => {
+            if (!disposed) {
+              console.error(e);
+              onExit(sessionId, null);
+            }
+          });
+        return;
+      }
       invoke("pty_create", {
         id: sessionId,
         rows: term.rows,
@@ -390,16 +417,16 @@ export default function TerminalView({
       // 进程已经没了，不再往死管道里灌数据。回车 = 原地重启（提示里写了），
       // 其余按键直接吞掉——总好过让用户对着一个不会有任何反应的黑框空敲
       if (exitedRef.current) {
-        if (data === "\r") restart();
+        if (!remoteId && data === "\r") restart();
         return;
       }
-      invoke("pty_write", { id: sessionId, data }).catch(console.error);
+      invoke(remoteId ? "remote_write" : "pty_write", { id: transportId, data }).catch(console.error);
     });
 
     const syncSize = () => {
       fit.fit();
-      invoke("pty_resize", {
-        id: sessionId,
+      invoke(resizeCommand, {
+        id: transportId,
         rows: term.rows,
         cols: term.cols,
       }).catch(console.error);
@@ -422,7 +449,7 @@ export default function TerminalView({
       unlistenExitPromise.then((f) => f());
       onUnregisterSearch(sessionId);
       onRegisterInsert(sessionId, null);
-      invoke("pty_close", { id: sessionId }).catch(() => {});
+      invoke(remoteId ? "remote_close" : "pty_close", { id: transportId }).catch(() => {});
       term.dispose();
     };
     // 依赖只留 sessionId 是有意的：这个 effect 重跑等于 dispose 终端 + kill PTY 会话，
@@ -452,11 +479,11 @@ export default function TerminalView({
     if (!t) return;
     t.options.fontSize = fontSize;
     fitRef.current?.fit();
-    invoke("pty_resize", { id: sessionId, rows: t.rows, cols: t.cols }).catch(
+    invoke(resizeCommand, { id: transportId, rows: t.rows, cols: t.cols }).catch(
       console.error,
     );
     // sessionId 在组件生命周期内不变（它就是 key），列进依赖只是让 lint 满意，不改行为
-  }, [fontSize, sessionId]);
+  }, [fontSize, transportId, resizeCommand]);
 
   useEffect(() => {
     if (!active || !termRef.current || !fitRef.current) return;
@@ -464,13 +491,13 @@ export default function TerminalView({
       fitRef.current?.fit();
       const t = termRef.current;
       if (t) {
-        invoke("pty_resize", { id: sessionId, rows: t.rows, cols: t.cols }).catch(
+        invoke(resizeCommand, { id: transportId, rows: t.rows, cols: t.cols }).catch(
           console.error,
         );
         t.focus();
       }
     });
-  }, [active, sessionId]);
+  }, [active, transportId, resizeCommand]);
 
   return (
     <div
