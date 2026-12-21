@@ -2057,31 +2057,81 @@ body,
   flex-shrink: 0;
 }
 
-/* SSH 会话表单 */
+/* SSH 会话表单：和配置组页同一套控件（prof-chip / prof-btn / set-row / toggle），
+   这里只补布局。输入框外观与 prof-name 一致 */
+.ssh-settings .settings-section-title {
+  margin-top: 22px;
+}
+.ssh-settings .settings-sub + .settings-section-title {
+  margin-top: 0;
+}
+.ssh-search {
+  margin: 0 0 10px;
+}
+.ssh-tools {
+  margin-top: 10px;
+}
+.prof-chip.ssh-production {
+  border-color: rgba(241, 139, 118, 0.55);
+}
+.ssh-star {
+  color: #d8a657;
+}
+.ssh-group {
+  color: var(--ht-dim);
+}
 .ssh-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 16px;
+  gap: 12px 16px;
 }
 .ssh-form label {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  min-width: 0;
   font-size: 12px;
   color: var(--ht-dim);
 }
+.ssh-form .ssh-wide {
+  grid-column: 1 / -1;
+}
 .ssh-form input {
-  background: var(--ht-hover);
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
   border: 1px solid var(--ht-border);
-  border-radius: 6px;
-  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--ht-hover);
   color: var(--ht-fg);
-  font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   outline: none;
 }
 .ssh-form input:focus {
   border-color: var(--ht-accent);
+}
+.ssh-form .lang-select {
+  width: 100%;
+  padding: 8px 10px;
+}
+.ssh-key-row {
+  display: flex;
+  gap: 8px;
+}
+.ssh-key-row input {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.ssh-key-row .prof-btn {
+  flex-shrink: 0;
+}
+.ssh-settings .set-row {
+  margin-top: 8px;
+}
+.ssh-actions-right {
+  display: flex;
+  gap: 8px;
 }
 
 /* ---------- 命令历史面板（外框复用 git-overlay / git-panel / git-head） ---------- */
