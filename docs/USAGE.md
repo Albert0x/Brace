@@ -16,6 +16,7 @@ guide covers everything you'll use day to day.
 - [File tree sync](#file-tree-sync)
 - [Git commit panel](#git-commit-panel)
 - [Command history](#command-history)
+- [AI command drafting](#ai-command-drafting)
 - [AI usage display (the highlight)](#ai-usage-display-the-highlight)
 - [Profiles: switching APIs and proxies (the highlight)](#profiles-switching-apis-and-proxies-the-highlight)
 - [SSH sessions](#ssh-sessions)
@@ -168,6 +169,29 @@ A multi-line command is inserted as one block when the shell supports bracketed 
 When it doesn't, Brace copies it to the clipboard instead of inserting it — otherwise
 the first line would run immediately.
 
+## AI command drafting
+
+`Ctrl+Shift+K` (or the ✦ button in the top bar) opens it. Describe what you want in one sentence, for example
+"find files over 100 MB in this folder", and press `Enter`. Brace drafts one command for the current tab's shell
+(PowerShell, cmd or Git Bash; SSH tabs target the remote Linux shell).
+
+- You can edit the command in place. Press `Enter` again (or click **Insert**) to **put it on the prompt without
+  running it** — you press Enter yourself.
+- Commands that change or delete things (deleting, overwriting, killing processes, changing permissions, `sudo`,
+  `git push --force` and so on) are flagged in red. The model's own verdict is not trusted; Brace checks locally
+  as well and errs on the side of flagging.
+- A multi-line command goes to the clipboard instead when the shell lacks bracketed paste, as in command history.
+
+**What is sent**: only the text you typed and the shell type. Terminal output and the current directory are not
+sent, and the drafted command is never run automatically. Input that looks like it contains a secret is refused.
+The panel shows which model and host the request goes to; calls may cost money.
+
+**Setup**: in the active profile set `OPENAI_API_KEY` (marked secret) and `OPENAI_MODEL`; `OPENAI_BASE_URL` is
+optional (HTTPS, default `https://api.openai.com/v1`). Any Chat Completions compatible endpoint works. The
+**AI endpoint…** dropdown in the profile panel fills in the URL and model for OpenAI, DeepSeek or Qwen; you only
+add the key. These variables are also injected into new terminals under that profile, so tools such as Codex see
+them too.
+
 ## AI usage display (the highlight)
 
 Brace's signature feature — your **Claude / Codex usage, live in the status
@@ -290,7 +314,7 @@ Review the target and commands before publishing. Each release has its own folde
 
 ### AI assistance
 
-Configure OPENAI_API_KEY as a secret, OPENAI_MODEL and optionally OPENAI_BASE_URL in the active local profile. The endpoint must support HTTPS Chat Completions. Review the destination and sanitized input before sending. No automatic log uploads or command execution. Provider charges may apply.
+Set up as for [AI command drafting](#ai-command-drafting): configure OPENAI_API_KEY as a secret, OPENAI_MODEL and optionally OPENAI_BASE_URL in the active local profile. The endpoint must support HTTPS Chat Completions. Review the destination and sanitized input before sending. No automatic log uploads or command execution. Provider charges may apply.
 
 ### System OpenSSH
 
@@ -307,6 +331,7 @@ For `~/.ssh/config`, host aliases, ProxyJump or an agent, choose a saved session
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Ctrl+F` | Focus the search box |
 | `Ctrl+Shift+H` | Command history |
+| `Ctrl+Shift+K` | AI command drafting |
 | `Ctrl+Shift+C` | Copy selection |
 | `Ctrl+V` / `Ctrl+Shift+V` | Paste (bracketed paste, so claude/vim tell paste from typing) |
 | `Ctrl+=` / `Ctrl+-` | Zoom font in / out |

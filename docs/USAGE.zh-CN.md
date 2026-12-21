@@ -14,6 +14,7 @@ Brace 是一款基于 Tauri + Rust 的轻量 Windows 终端,最大特色是**在
 - [文件树联动](#文件树联动)
 - [Git 提交面板](#git-提交面板)
 - [命令历史](#命令历史)
+- [AI 起草命令](#ai-起草命令)
 - [AI 用量显示（特色）](#ai-用量显示特色)
 - [配置组：切换 API 与代理（特色）](#配置组切换-api-与代理特色)
 - [SSH 会话](#ssh-会话)
@@ -123,6 +124,24 @@ Brace 采用三栏 + 状态栏布局:
 多行命令在 shell 支持 bracketed paste 时会作为一整段插入；不支持时 Brace 改为复制到剪贴板，
 而不是插进去——否则第一行会被直接执行。
 
+## AI 起草命令
+
+`Ctrl+Shift+K`（或顶栏的 ✦ 按钮）打开。用一句话描述想做的事，例如「找出当前目录下超过 100 MB 的文件」，
+按 `Enter` 起草。Brace 按当前标签的 shell（PowerShell、cmd、Git Bash，SSH 标签按远端 Linux）生成一条命令。
+
+- 命令框里可以直接改。再按 `Enter`（或点 **插入**）**把命令放到提示符上，不执行**——回车由你自己按
+- 会改动或删除东西的命令（删除、覆盖、杀进程、改权限、`sudo`、`git push --force` 等）标红提示。
+  模型自己的判断不作数，Brace 本地再查一遍，宁可多标
+- 多行命令遇到不支持 bracketed paste 的 shell 时改为复制到剪贴板，和命令历史一样
+
+**发送什么**：只有输入框里的文字和 shell 类型。不读终端内容、不发当前目录，模型返回的命令不会被自动执行。
+看起来带密钥的输入会被拒绝发送。面板上会显示发往哪个模型和主机；调用可能产生费用。
+
+**配置**：在当前配置组里设置 `OPENAI_API_KEY`（标记为密钥）和 `OPENAI_MODEL`，`OPENAI_BASE_URL` 可选
+（HTTPS，默认 `https://api.openai.com/v1`），需要兼容 Chat Completions 的端点。配置组面板的 **AI 端点…**
+下拉框可一键填好 OpenAI、DeepSeek、通义千问的地址和模型，只需再填 Key。注意这几个变量也会注入该配置组下
+新开的终端，Codex 等工具同样会读到。
+
 ## AI 用量显示（特色）
 
 这是 Brace 独有的功能——**在状态栏实时显示 Claude / Codex 的用量**,只在当前标签**真的在跑** claude 或 codex 时才显示(进程检测)。
@@ -229,7 +248,7 @@ CC Switch 这类工具的做法是**改写 Claude / Codex 的配置文件**，�
 
 ### AI 排障
 
-在本地环境配置组中配置 OPENAI_API_KEY（标记为密钥）、OPENAI_MODEL 和可选的 OPENAI_BASE_URL（HTTPS，包含所需版本路径，默认 https://api.openai.com/v1）。需要兼容 Chat Completions 的端点。手动填写问题和脱敏日志，核对地址、模型和内容后发送。不会自动读取终端或执行模型建议。模型调用可能产生费用。
+配置方式同 [AI 起草命令](#ai-起草命令)：在本地环境配置组中配置 OPENAI_API_KEY（标记为密钥）、OPENAI_MODEL 和可选的 OPENAI_BASE_URL（HTTPS，包含所需版本路径，默认 https://api.openai.com/v1）。需要兼容 Chat Completions 的端点。手动填写问题和脱敏日志，核对地址、模型和内容后发送。不会自动读取终端或执行模型建议。模型调用可能产生费用。
 
 ### 系统 OpenSSH
 
@@ -246,6 +265,7 @@ CC Switch 这类工具的做法是**改写 Claude / Codex 的配置文件**，�
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | 下一个 / 上一个标签 |
 | `Ctrl+F` | 聚焦搜索框 |
 | `Ctrl+Shift+H` | 命令历史 |
+| `Ctrl+Shift+K` | AI 起草命令 |
 | `Ctrl+Shift+C` | 复制选中内容 |
 | `Ctrl+V` / `Ctrl+Shift+V` | 粘贴(带 bracketed paste,claude/vim 能区分粘贴与手打) |
 | `Ctrl+=` / `Ctrl+-` | 放大 / 缩小字体 |
