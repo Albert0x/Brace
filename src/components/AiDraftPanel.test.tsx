@@ -37,7 +37,7 @@ describe("AiDraftPanel", () => {
     route({ command: "Get-ChildItem -File", explanation: "lists files", risky: false });
     const onInsert = vi.fn(async () => true);
     const onClose = vi.fn();
-    render(<AiDraftPanel shellType="powershell" onInsert={onInsert} onClose={onClose} />);
+    render(<AiDraftPanel shellType="powershell" onInsert={onInsert} onClose={onClose} onSetup={vi.fn()} />);
     await screen.findByText(/deepseek-chat · api\.deepseek\.com/);
 
     const input = screen.getByPlaceholderText(/Describe what you want/);
@@ -62,7 +62,7 @@ describe("AiDraftPanel", () => {
 
   it("flags risky drafts", async () => {
     route({ command: "rm -rf build", explanation: "", risky: true });
-    render(<AiDraftPanel shellType="workspace" onInsert={vi.fn()} onClose={vi.fn()} />);
+    render(<AiDraftPanel shellType="workspace" onInsert={vi.fn()} onClose={vi.fn()} onSetup={vi.fn()} />);
     await screen.findByText(/api\.deepseek\.com/);
     const input = screen.getByPlaceholderText(/Describe what you want/);
     fireEvent.change(input, { target: { value: "clean build" } });
@@ -73,15 +73,23 @@ describe("AiDraftPanel", () => {
 
   it("explains setup when the profile has no AI settings", async () => {
     mocked.mockRejectedValue("OPENAI_API_KEY");
-    render(<AiDraftPanel shellType="cmd" onInsert={vi.fn()} onClose={vi.fn()} />);
+    render(<AiDraftPanel shellType="cmd" onInsert={vi.fn()} onClose={vi.fn()} onSetup={vi.fn()} />);
     expect(await screen.findByText(/Set OPENAI_API_KEY/)).toBeTruthy();
     expect(screen.getByText("Draft").closest("button")?.disabled).toBe(true);
+  });
+
+  it("takes the user to the profiles page when AI is not set up", async () => {
+    mocked.mockRejectedValue("OPENAI_API_KEY");
+    const onSetup = vi.fn();
+    render(<AiDraftPanel shellType="cmd" onInsert={vi.fn()} onClose={vi.fn()} onSetup={onSetup} />);
+    fireEvent.click(await screen.findByText("Open profiles"));
+    expect(onSetup).toHaveBeenCalled();
   });
 
   it("tells the user when a multi-line draft went to the clipboard", async () => {
     route({ command: "a\nb", explanation: "", risky: false });
     const onClose = vi.fn();
-    render(<AiDraftPanel shellType="cmd" onInsert={vi.fn(async () => false)} onClose={onClose} />);
+    render(<AiDraftPanel shellType="cmd" onInsert={vi.fn(async () => false)} onClose={onClose} onSetup={vi.fn()} />);
     await screen.findByText(/api\.deepseek\.com/);
     const input = screen.getByPlaceholderText(/Describe what you want/);
     fireEvent.change(input, { target: { value: "two lines" } });

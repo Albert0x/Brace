@@ -4,6 +4,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useT } from "../i18n";
 import { useFileTree, type FileEntry } from "../hooks/useFileTree";
 import FileEntryDialog, { type EntryAction } from "./FileEntryDialog";
+import Icon from "./Icon";
 
 export interface GitStatus {
   isRepo: boolean;
@@ -245,14 +246,14 @@ export default function FileTree({
           title={t("tree.newFile")}
           onClick={() => openDialog("newFile", null)}
         >
-          ＋
+          <Icon name="plus" size={14} />
         </span>
         <span
           className="sidebar-actions"
           title={t("sidebar.refresh")}
           onClick={tree.refresh}
         >
-          ⟳
+          <Icon name="refresh" size={13} />
         </span>
       </div>
 

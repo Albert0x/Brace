@@ -15,6 +15,8 @@ import {
 import StatusBar from "./components/StatusBar";
 import HistoryPanel from "./components/HistoryPanel";
 import AiDraftPanel from "./components/AiDraftPanel";
+import Icon, { Kbd } from "./components/Icon";
+import Welcome, { EmptyState } from "./components/Welcome";
 import { useTabs, isRemoteTab, type Tab } from "./hooks/useTabs";
 import { useSshSessions, sshLabel } from "./hooks/useSshSessions";
 import { useUsage } from "./hooks/useUsage";
@@ -208,6 +210,21 @@ function App() {
   const [gitPanelOpen, setGitPanelOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  // 设置弹窗打开时直接落到哪一页（AI 起草没配置时跳「配置组」）
+  const [settingsTab, setSettingsTab] = useState<"profiles" | null>(null);
+  // 首启引导：只自动弹一次，之后从 设置 → 关于 重开
+  const [welcomed, setWelcomed] = usePersistedBool("ht-welcomed", false);
+  const [welcomeOpen, setWelcomeOpen] = useState(!welcomed);
+  const closeWelcome = useCallback(() => {
+    setWelcomeOpen(false);
+    setWelcomed(true);
+  }, [setWelcomed]);
+  const welcomeActions = {
+    onNewTab: () => addTab(),
+    onAi: () => setAiOpen(true),
+    onHistory: () => setHistoryOpen(true),
+    onSsh: () => setServersOpen(true),
+  };
   // 文件预览：单击文件在侧边打开
   const [preview, setPreview] = useState<{ path: string; name: string } | null>(
     null,
@@ -457,7 +474,7 @@ function App() {
                     title={t("tab.close", { mod: shortcutMod })}
                     onClick={(e) => closeTab(tab.id, e)}
                   >
-                    ×
+                    <Icon name="x" size={12} />
                   </span>
                 )}
               </div>
@@ -465,7 +482,7 @@ function App() {
 
             <div className="tab-add-group">
               <button className="tab-add" title={t("tab.new", { mod: shortcutMod })} onClick={() => addTab()}>
-                <span className="tab-add-icon" aria-hidden="true">+</span>
+                <Icon name="plus" size={16} />
               </button>
               {(shells.length > 1 || ssh.sessions.length > 0) && (
                 <button
@@ -476,10 +493,13 @@ function App() {
                     setShellMenu((v) => !v);
                   }}
                 >
-                  <span className="tab-caret-icon" aria-hidden="true">⌄</span>
+                  <Icon name="chevronDown" size={14} />
                 </button>
               )}
-              <button className="ssh-launch" onClick={() => setServersOpen(true)}>SSH</button>
+              <button className="ssh-launch" title={t("toolbar.ssh")} onClick={() => setServersOpen(true)}>
+                <Icon name="server" size={14} />
+                <span>SSH</span>
+              </button>
               {shellMenu && (
                 <div className="shell-menu" onClick={(e) => e.stopPropagation()}>
                   {shells.map((s) => (
@@ -522,7 +542,7 @@ function App() {
 
           <div className="topbar-right">
             <div className={"search-box" + (noMatch ? " no-match" : "")}>
-              <span className="search-icon">⌕</span>
+              <Icon name="search" size={14} className="search-icon" />
               <input
                 ref={searchInputRef}
                 value={searchQuery}
@@ -547,27 +567,28 @@ function App() {
                     : `${activeResult.resultIndex + 1}/${activeResult.resultCount}`}
                 </span>
               )}
+              {!searchQuery && <Kbd keys="Ctrl+F" />}
             </div>
             <button
               className="icon-btn"
               title={t("toolbar.ai")}
               onClick={() => setAiOpen(true)}
             >
-              <span aria-hidden="true">✦</span>
+              <Icon name="sparkles" size={16} />
             </button>
             <button
               className="icon-btn"
               title={t("toolbar.history")}
               onClick={() => setHistoryOpen(true)}
             >
-              <span className="history-icon" aria-hidden="true">⟲</span>
+              <Icon name="history" size={16} />
             </button>
             <button
               className="icon-btn"
               title={t("toolbar.settings")}
               onClick={() => setSettingsOpen(true)}
             >
-              <span className="settings-icon" aria-hidden="true">⚙︎</span>
+              <Icon name="settings" size={16} />
             </button>
             <div className="win-controls">
               <button className="win-btn" title={t("win.minimize")} onClick={() => appWindow?.minimize()}>
@@ -639,9 +660,7 @@ function App() {
                 onRestarted={clearExited}
               />;
             })}
-            {tabs.length === 0 && (
-              <div className="empty-hint">{t("main.empty", { mod: shortcutMod })}</div>
-            )}
+            {tabs.length === 0 && <EmptyState {...welcomeActions} />}
             {preview && !activeIsRemote && (
               <PreviewPanel
                 path={preview.path}
@@ -660,7 +679,7 @@ function App() {
           usage={usageState}
           fontSize={fontSize}
           tabCount={tabs.length}
-          themeName={theme.name}
+          themeName={effectiveTheme.name}
           osVersion={osVersion}
         />
       </div>
@@ -676,13 +695,17 @@ function App() {
 
       <SettingsPanel
         open={settingsOpen || serversOpen}
-        serversOpen={serversOpen}
+        requestTab={serversOpen ? "ssh" : settingsTab}
+        onShowWelcome={() => {
+          setSettingsOpen(false);
+          setWelcomeOpen(true);
+        }}
         onConnect={(s) => {
           setServersOpen(false);
           setSettingsOpen(false);
           openTab({ cwd: "", shellPath: "", shellType: "workspace", args: [s.id, s.environment || "", sshLabel(s)] });
         }}
-        onClose={() => { setSettingsOpen(false); setServersOpen(false); }}
+        onClose={() => { setSettingsOpen(false); setServersOpen(false); setSettingsTab(null); }}
         currentTheme={theme.id}
         onSelectTheme={setTheme}
         hasBg={!!bgImage}
@@ -728,8 +751,15 @@ function App() {
           shellType={activeTab?.shellType}
           onInsert={insertIntoActive}
           onClose={() => setAiOpen(false)}
+          onSetup={() => {
+            setAiOpen(false);
+            setSettingsTab("profiles");
+            setSettingsOpen(true);
+          }}
         />
       )}
+
+      {welcomeOpen && <Welcome {...welcomeActions} onClose={closeWelcome} />}
 
       {gitPanelOpen && (
         <GitPanel
