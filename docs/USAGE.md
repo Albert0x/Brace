@@ -265,40 +265,36 @@ config file wins.
 
 ## SSH sessions
 
-Save a target once, then open it like any other tab: the `▾` next to `＋` lists
-your SSH sessions below the local shells.
+### SSH and SFTP workspace
 
-Brace does not implement SSH. It assembles an `ssh` command and runs the client
-that ships with Windows, so your keys, `known_hosts` and `~/.ssh/config` all
-keep working exactly as they do in any other terminal.
+1. Choose **SSH** in the title bar, create a session and enter a hostname or IP and username. Port defaults to 22. Leave the key path blank for password login or select a private key.
+2. Save, open the workspace and test the connection. Verify the SHA256 fingerprint with your provider or administrator before trusting it. Enter your password or key passphrase and connect. Credentials are not saved. Remote tabs exclude input diagnostics.
+3. Double-click to open a folder or file. Select an item to download, move, rename or permanently delete it. Only empty folders can be deleted. Transfers require a new filename. Enter absolute paths to navigate independently of the terminal.
+4. Edit UTF-8 text up to 1 MiB and save with Ctrl+S. Conflicts, unsupported atomic replacement or incompatible ownership and permissions block saving. Replacement creates a new file. Use dedicated tools for ACLs, extended attributes or hard links. Copy unsaved edits before reconnecting.
 
-Manage them under **Settings → SSH**: host, user, port, identity file, note.
+Workspace fingerprints are pinned by host and port under `host-keys` in the app configuration directory. A changed key blocks login. Verify changes with your administrator. The terminal can still work if SFTP is unavailable.
 
-### Blank fields are meaningful
+### Transfers and server management
 
-**A field left blank is left off the command line entirely.** No port means no
-`-p`, no identity file means no `-i`, no user means no `user@` prefix — so
-`~/.ssh/config` decides, including `Host` aliases and `ProxyJump`. If a host
-already works in your terminal, put its alias in **Host** and leave the rest
-empty.
+Drop files or folders on the sidebar or choose an upload. Check hidden files before confirming. Choose the parent folder for downloads. Retry restarts failed items. Existing destinations, links and invalid Windows names are rejected. **Insert cd** leaves the command for you to review and submit at a shell prompt. Jump to the reported shell folder when the remote prompt emits OSC 7 or OSC 9;9.
 
-### There is no password field
+**Manage & deploy** opens Linux metrics, file properties and permissions, archives, Docker and systemd controls, logs and Nginx site management. Only extract trusted archives. Compose commands use the selected directory. Nginx needs an enabled conf.d directory. HTTPS actions require a configured Certbot account and Nginx plugin. No automatic privilege elevation.
 
-By design, and there will not be one. `ssh` asks for the password in the
-terminal, exactly as it does on a command line, and Brace never sees it. For
-unattended login, use a key — that is what `~/.ssh/config` and the identity file
-field are for.
+### Deployment
 
-### What a remote tab turns off
+Choose a trusted local directory and verify the suggested type. Vite builds run pnpm build locally and upload dist. For static sites select a folder with index.html. Use an isolated remote path like /srv/myapp. Review all files for secrets before upload. Common key files, .env variants, .git, node_modules and virtual environments are excluded.
 
-The file tree, Git decorations and the profile badge all disappear while a
-remote tab is active. That is deliberate: the prompt injection that reports the
-working directory (OSC 9;9) cannot run in a shell on the far side, so those
-panels would be showing your **local** state while looking like the remote one.
-Not showing them is the honest option.
+Node.js, Java and FastAPI require preinstalled runtimes and dependencies. Use an existing systemd unit pointing to current or preview a new unit with an unprivileged user. FastAPI uses shared/venv/bin/uvicorn. Docker requires Compose v2. Use a separate project name and a Compose file for ports or volumes.
 
-Environment profiles do not reach the remote shell either — they are applied to
-the local `ssh` process, not to what runs on the server.
+Review the target and commands before publishing. Each release has its own folder. A symlink named current selects the active release. Failed restart or HTTP checks trigger an attempted rollback when a prior release exists. Select a previous version to switch manually. Databases, persistent volumes and system configuration are outside rollback. Requires a POSIX shell, GNU mv and identical SSH/SFTP paths. After a disconnect check current, service state and .brace-lock before retrying.
+
+### AI assistance
+
+Configure OPENAI_API_KEY as a secret, OPENAI_MODEL and optionally OPENAI_BASE_URL in the active local profile. The endpoint must support HTTPS Chat Completions. Review the destination and sanitized input before sending. No automatic log uploads or command execution. Provider charges may apply.
+
+### System OpenSSH
+
+For `~/.ssh/config`, host aliases, ProxyJump or an agent, choose a saved session from **▾** next to **＋**. This terminal-only mode uses system OpenSSH and its `known_hosts`. Both remote modes hide local Git status and environment profiles.
 
 ---
 

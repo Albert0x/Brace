@@ -50,6 +50,8 @@ interface Props {
   scrollback: number;
   onScrollback: (v: number) => void;
   sshSessions: SshSession[];
+  serversOpen: boolean;
+  onConnect: (session: SshSession) => void;
   sshClientPath: string | null;
   onSshChanged: () => void;
   commitTypes: string;
@@ -96,6 +98,11 @@ type Tab = "general" | "themes" | "profiles" | "ssh" | "about";
 export default function SettingsPanel(props: Props) {
   const { lang, setLang, t } = useLang();
   const [tab, setTab] = useState<Tab>("general");
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== props.serversOpen) {
+    setWasOpen(props.serversOpen);
+    if (props.serversOpen) setTab("ssh");
+  }
   const [checking, setChecking] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<{
     type: "info" | "confirm";
@@ -431,6 +438,7 @@ export default function SettingsPanel(props: Props) {
           {tab === "ssh" && (
             <SshPanel
               sessions={props.sshSessions}
+              onConnect={props.onConnect}
               clientPath={props.sshClientPath}
               onChanged={props.onSshChanged}
             />

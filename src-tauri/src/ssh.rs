@@ -5,15 +5,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::shells::which;
 
-// SSH 会话是「拼一条 ssh 命令」而已，不是一套自己的 SSH 实现。
-//
-// Windows 10 之后系统自带 OpenSSH 客户端，把它 spawn 进现有的 PTY，密钥、
-// known_hosts、~/.ssh/config 全都沿用系统那一套。走 russh 之类的原生库意味着
-// 自己实现密钥协商、主机指纹校验、keepalive、断线重连——那是几周的活，
-// 而且还得自己保管凭据。
-//
-// **这里绝不存密码。** 密码交互在 PTY 里天然可用（ssh 自己问，用户自己答），
-// 免密就用密钥。因此 Brace 全程不接触 SSH 凭据，也就没有保管它的责任。
+// 服务器列表由系统 OpenSSH 和原生工作区共享。此模块只保存非敏感连接配置。
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +25,12 @@ pub(crate) struct SshSession {
     pub(crate) key_path: String,
     #[serde(default)]
     pub(crate) note: String,
+    #[serde(default)]
+    pub(crate) group: String,
+    #[serde(default)]
+    pub(crate) environment: String,
+    #[serde(default)]
+    pub(crate) favorite: bool,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -124,7 +122,15 @@ pub(crate) fn ssh_args(s: &SshSession) -> Vec<String> {
 // 系统自带的 ssh 客户端。Windows 10 起在 System32\OpenSSH 下，同时也在 PATH 里
 #[tauri::command]
 pub(crate) fn ssh_client_path() -> Option<String> {
-    which("ssh")
+    which("ssh.exe").or_else(|| which("ssh"))
+}
+
+pub(crate) fn find_session(app: &AppHandle, id: &str) -> Result<SshSession, String> {
+    read_store(app)
+        .sessions
+        .into_iter()
+        .find(|s| s.id == id)
+        .ok_or("找不到这个 SSH 会话".into())
 }
 
 #[derive(Serialize)]
@@ -141,12 +147,13 @@ pub(crate) struct SshLaunch {
 // 两份实现迟早会分叉。
 #[tauri::command]
 pub(crate) fn ssh_launch(app: AppHandle, session_id: String) -> Result<SshLaunch, String> {
-    let session = read_store(&app)
-        .sessions
-        .into_iter()
-        .find(|s| s.id == session_id)
-        .ok_or("找不到这个 SSH 会话")?;
-    let path = which("ssh").ok_or("找不到 ssh 客户端（需要 Windows 自带的 OpenSSH）")?;
+    let session = find_session(&app, &session_id)?;
+    if session.host.trim().starts_with('-') || session.user.trim().starts_with('-') {
+        return Err("无效的 SSH 用户名或主机地址".into());
+    }
+    let path = which("ssh.exe")
+        .or_else(|| which("ssh"))
+        .ok_or("找不到 ssh 客户端（需要 Windows 自带的 OpenSSH）")?;
     Ok(SshLaunch {
         path,
         args: ssh_args(&session),
@@ -268,6 +275,7 @@ mod tests {
             user: "root".into(),
             key_path: "k".into(),
             note: "生产库".into(),
+            ..Default::default()
         };
         let store = SshStore {
             sessions: vec![s.clone()],
@@ -300,4 +308,50 @@ mod tests {
         let back: SshStore = serde_json::from_str("{}").expect("反序列化");
         assert!(back.sessions.is_empty());
     }
+}
+
+// 仅导入字面 Host 别名。配置的 Include、Match、ProxyJump 等仍由系统 OpenSSH 解析。
+fn host_aliases(config: &str) -> Vec<String> {
+    let mut aliases = std::collections::BTreeSet::new();
+    for line in config.lines() {
+        let mut fields = line
+            .split('#')
+            .next()
+            .unwrap_or_default()
+            .split_whitespace();
+        if !fields
+            .next()
+            .is_some_and(|v| v.eq_ignore_ascii_case("host"))
+        {
+            continue;
+        }
+        for alias in fields {
+            if !alias.starts_with('-')
+                && alias
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+            {
+                aliases.insert(alias.to_string());
+            }
+        }
+    }
+    aliases.into_iter().collect()
+}
+
+#[tauri::command]
+pub(crate) async fn ssh_import_aliases() -> Result<Vec<String>, String> {
+    let home = std::env::var_os("USERPROFILE").ok_or("USERPROFILE")?;
+    let path = PathBuf::from(home).join(".ssh").join("config");
+    let config = tokio::fs::read_to_string(path)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(host_aliases(&config))
+}
+
+#[test]
+fn import_literal_hosts_only() {
+    assert_eq!(
+        host_aliases("Host one two # comment\n  User test\nhost * !other -option one\nMatch all"),
+        vec!["one", "two"]
+    );
 }

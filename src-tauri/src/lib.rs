@@ -10,6 +10,7 @@ mod preview;
 mod profiles;
 mod pty;
 mod redact;
+mod remote;
 mod shells;
 mod ssh;
 mod system;
@@ -23,6 +24,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .manage(remote::Remotes::default())
+        .manage(remote::transfer::Jobs::default())
         .manage(pty::PtyManager::default())
         .manage(fs_ops::FsWatcher::default())
         .manage(history::HistoryState::default())
@@ -56,6 +59,23 @@ pub fn run() {
             ssh::save_ssh_sessions,
             ssh::ssh_client_path,
             ssh::ssh_launch,
+            ssh::ssh_import_aliases,
+            remote::transfer::remote_transfer,
+            remote::transfer::cancel_transfer,
+            remote::transfer::pick_source,
+            remote::ops::remote_exec,
+            remote::ops::remote_advice,
+            remote::ops::ai_destination,
+            remote::ops::build_web,
+            remote::ops::project_kind,
+            remote::remote_probe,
+            remote::remote_login,
+            remote::remote_start,
+            remote::remote_write,
+            remote::remote_resize,
+            remote::remote_close,
+            remote::remote_files,
+            remote::remote_pick_key,
             usage::usage_stats,
             usage::statusline_status,
             usage::configure_statusline,
