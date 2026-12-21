@@ -13,7 +13,8 @@ Effort figures are working days of actual work, not calendar time.
 | 0.2.0 ✅ | SSH remote sessions (scratch-your-own-itch) | 2-3d | Yes, but the author needs it daily |
 | 0.2.1 ✅ | Fixes: Ctrl+V paste into Git Bash, Git Bash detection, Alt+click with CJK | 0.5d | No — paste is broken every day |
 | 0.3.0 ✅ | Shell integration + command history | 2-3d | Yes |
-| 0.4.0 | AI command suggestions + third-party API balance | 5-6d | Yes — this is a selling point, not a blocker |
+| 0.4.0 ✅ | AI command drafting + SSH/SFTP remote workspace + UI refresh | — | Shipped |
+| 0.5.0 | Third-party API balance | 2-3d | Yes — this is a selling point, not a blocker |
 | 0.4.x | Custom shells/WSL + per-tab profile binding | ~3d | Ships alongside, no release of its own |
 
 Versions are cut where **a batch of changes reaches a boundary at which it can be
@@ -209,6 +210,11 @@ Cross-tab, searchable, favouritable. Purely local, so no cost and no latency.
 ---
 
 ## v0.4.0 · AI command suggestions + API balance
+
+> **Shipped as 0.4.0: AI command drafting only** (`Ctrl+Shift+K`), together with the
+> SSH/SFTP remote workspace and a UI refresh. The balance half moves to 0.5.0: the
+> HTTP + Profile credential layer now exists from the drafting work, so it no longer
+> has to ship in the same release to avoid building that layer twice.
 
 Both share one foundation (HTTP client on the Rust side, Profile credential access,
 redaction), so they ship together. Splitting them means building that layer twice.
