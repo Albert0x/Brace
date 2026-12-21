@@ -1,13 +1,23 @@
+/* 和 + / 图标按钮同一套：透明底、次要色，悬停才抬起。原来是常亮的强调色胶囊，
+   在一排标签旁边比当前标签还抢眼 */
 .ssh-launch {
-  color: var(--ht-accent);
-  background: var(--ht-hover);
-  font: 600 11px var(--mono);
-  margin: 0 5px;
-  padding: 5px 9px;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-left: 6px;
+  padding: 0 10px;
+  color: var(--ht-dim);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--ht-border);
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
+.ssh-launch:hover { color: var(--ht-strong); }
 .remote-sidebar, .rf { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .rf, .rf-note { font-size: 12px; padding: 0 10px 10px; gap: 10px; }
 .rf-note { padding-top: 10px; }

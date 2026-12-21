@@ -127,4 +127,12 @@ export function applyTheme(theme: Theme) {
   r.setProperty("--ht-dim", theme.ui.dim);
   r.setProperty("--ht-accent", theme.ui.accent);
   r.setProperty("--ht-border", theme.ui.border);
+  // 悬停时文字提亮到的颜色。原来写死 #fff，浅色模式下悬停就成了白底白字
+  r.setProperty("--ht-strong", light ? "#111114" : "#ffffff");
+  // 弹窗/菜单的底：比主底色抬一层，靠明度而不是加粗边框区分层级
+  r.setProperty(
+    "--ht-elevated",
+    light ? "#ffffff" : `color-mix(in srgb, ${theme.ui.base} 94%, #ffffff)`,
+  );
+  r.setProperty("--ht-shadow", light ? "0 12px 40px rgba(0,0,0,0.14)" : "0 16px 48px rgba(0,0,0,0.55)");
 }
