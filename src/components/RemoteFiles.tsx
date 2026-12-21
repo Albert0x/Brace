@@ -114,7 +114,7 @@ export default function RemoteFiles({ terminalDir, tabId, id, target, offline, s
   if (!sidebar) return <>{marker}{panel}</>;
   return <>{marker}{panel}
     {createPortal(<section className="rf" inert={!!edit || !!op || manage && !offline}>
-      <header><strong>SFTP</strong><span title={target}>{target}</span></header>
+      <div className="sidebar-head"><span title={target}>SFTP · {target}</span></div>
       <button className="server-open" disabled={locked} onClick={()=>setManage(true)}>{zh?"服务器管理 · 部署":"Manage & deploy"}</button>
       <form onSubmit={e => { e.preventDefault(); void run(() => load(address)); }}>
         <button disabled={locked || dir === "/" || dir === "."} type="button" title={zh ? "上级目录" : "Parent folder"}
@@ -122,7 +122,7 @@ export default function RemoteFiles({ terminalDir, tabId, id, target, offline, s
         <input aria-label={zh ? "远程路径" : "Remote path"} value={address} disabled={locked} onChange={e => setAddress(e.target.value)} />
         <button disabled={locked} title={zh ? "前往 / 刷新" : "Go / refresh"}>↻</button>
       </form>
-      <fieldset disabled={locked || dir === "." || dir !== address || !!edit || !!op}>
+      <fieldset className="rf-tools" disabled={locked || dir === "." || dir !== address || !!edit || !!op}>
         <button onClick={() => setOp("create")}>{labels.create}</button>
         <button onClick={() => setOp("mkdir")}>{labels.mkdir}</button>
         <button onClick={()=>transfers.choose(false)}>{zh?"上传文件":"Upload"}</button>
@@ -133,9 +133,9 @@ export default function RemoteFiles({ terminalDir, tabId, id, target, offline, s
       {dir !== address && <small>{zh ? "按回车前往该路径" : "Press Enter to navigate"}</small>}
       <input className="rf-filter" placeholder={zh?"筛选 · 可拖入文件上传":"Filter · drop files to upload"} value={filter} onChange={e=>{select(undefined);setFilter(e.target.value);}}/>
       <div className="rf-list">
-        {entries.filter(e=>e.name.toLowerCase().includes(filter.toLowerCase())).map(item => <button key={item.name} disabled={locked || dir !== address} title={item.name}
+        {entries.filter(e=>e.name.toLowerCase().includes(filter.toLowerCase())).map(item => <button key={item.name} className="tree-item" disabled={locked || dir !== address} title={item.name}
           aria-pressed={selected?.name === item.name} onClick={() => select(item)} onDoubleClick={() => show(item)}>
-          <b>{item.dir ? "▸" : item.file ? "·" : "↗"}</b><span>{item.name}</span>
+          <span className="tree-icon">{item.dir ? "📁" : item.file ? "📄" : "🔗"}</span><span className="tree-name">{item.name}</span>
         </button>)}
         {dir !== "." && !entries.length && <p>{zh ? "空目录" : "Empty folder"}</p>}
       </div>
