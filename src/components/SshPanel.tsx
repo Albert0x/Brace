@@ -26,15 +26,14 @@ export default function SshPanel({
   onChanged: () => void;
   onConnect: (s: SshSession) => void;
 }) {
-  const { t, lang } = useLang();
-  const zh = lang === "zh";
+  const { t } = useLang();
   const [query,setQuery] = useState("");
   const importAliases = async () => {
     try {
       const aliases=await invoke<string[]>("ssh_import_aliases");
       const added=aliases.filter(host=>!sessions.some(s=>s.host===host))
         .map(host=>({...emptySshSession(),host,group:"OpenSSH"}));
-      if(!added.length) {setError(zh?"没有可导入的新别名":"No new aliases");return;}
+      if(!added.length) {setError(t("ssh.noNewAliases"));return;}
       setSessions(prev=>[...prev,...added]);
       setDirty(true);setSelectedId(added[0].id);setQuery("");setError("");
     }catch(e){setError(String(e));}
@@ -45,6 +44,8 @@ export default function SshPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  // 记的是「哪个会话在等第二次点击」。换了选中项自然就不匹配了，免得删错
+  const [confirmId, setConfirmId] = useState("");
 
   // 面板重新打开时同步外面的最新数据，但正在编辑的内容不能被冲掉
   useEffect(() => {
@@ -108,61 +109,90 @@ export default function SshPanel({
 
 
 
+  // 生产环境的会话在列表里标红，和标签页上的颜色一致，免得手一快连错机器
+  const chipClass = (s: SshSession) =>
+    "prof-chip" +
+    (s.id === selectedId ? " selected" : "") +
+    (s.environment === "production" ? " ssh-production" : "");
+
+  const shown = sessions
+    .filter((s) =>
+      [s.name, s.host, s.group, s.user, s.environment]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        Number(!!b.favorite) - Number(!!a.favorite) ||
+        recent(b) - recent(a) ||
+        (a.group || "").localeCompare(b.group || ""),
+    );
+
   return (
-    <div className="settings-section">
-      <p className="settings-hint">{t("ssh.sub")}</p>
+    <div className="ssh-settings">
+      <h2 className="settings-h2">{t("settings.ssh")}</h2>
+      <p className="settings-sub">{t("ssh.sub")}</p>
 
       <div className="settings-section-title">{t("ssh.list")}</div>
-      <input className="hist-search" placeholder={zh?"搜索名称、地址或分组":"Search hosts or groups"} value={query} onChange={e=>setQuery(e.target.value)}/>
-      <div className="prof-list">
-        {sessions.filter(s=>[s.name,s.host,s.group,s.user,s.environment].join(" ").toLowerCase().includes(query.toLowerCase()))
-          .sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)||recent(b)-recent(a)||(a.group||"").localeCompare(b.group||"")).map((s) => (
-          <div
+      {/* 会话少的时候搜索框只是噪音，多了才需要 */}
+      {sessions.length > 5 && (
+        <input
+          className="prof-name ssh-search"
+          placeholder={t("ssh.search")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
+      <div className="prof-chips">
+        {shown.map((s) => (
+          <button
             key={s.id}
-            className={"prof-list-item" + (s.id === selectedId ? " selected" : "")}
-            onDoubleClick={()=>{if(!dirty && !busy && s.user.trim())onConnect(s);}}
+            className={chipClass(s)}
+            title={s.user.trim() ? t("ssh.doubleClick") : undefined}
             onClick={() => setSelectedId(s.id)}
+            onDoubleClick={() => {
+              if (!dirty && !busy && s.user.trim()) onConnect(s);
+            }}
           >
-            <span className={s.environment==="production"?"ssh-production":""}>{s.favorite?"★ ":""}{s.group && s.group+" / "}{sshLabel(s) || t("ssh.untitled")} {s.environment}</span>
-            <button
-              className="prof-del"
-              title={t("ssh.remove")}
-              onClick={(e) => {
-                e.stopPropagation();
-                remove(s.id);
-              }}
-            >
-              ×
-            </button>
-          </div>
+            {s.favorite && <span className="ssh-star">★</span>}
+            {s.group && <span className="ssh-group">{s.group} /</span>}
+            {sshLabel(s) || t("ssh.untitled")}
+          </button>
         ))}
-        {clientPath && <button className="bg-btn" disabled={busy} onClick={importAliases}>{zh?"导入 SSH 别名":"Import aliases"}</button>}
-        {current && <button className="bg-btn" disabled={busy} onClick={()=>{
-          const next={...current,id:crypto.randomUUID(),name:sshLabel(current)+" (2)"};
-          setSessions([...sessions,next]);setSelectedId(next.id);setDirty(true);setQuery("");
-        }}>{zh?"复制会话":"Duplicate"}</button>}
-        <button className="bg-btn" onClick={add}>
-          {t("ssh.new")}
+        <button className="prof-chip prof-chip-add" onClick={add}>
+          ＋ {t("ssh.new")}
         </button>
       </div>
+      {(clientPath || current) && (
+        <div className="prof-tpl-row ssh-tools">
+          {clientPath && (
+            <button className="prof-btn" disabled={busy} onClick={importAliases}>
+              {t("ssh.import")}
+            </button>
+          )}
+          {current && (
+            <button
+              className="prof-btn"
+              disabled={busy}
+              onClick={() => {
+                const next = { ...current, id: crypto.randomUUID(), name: sshLabel(current) + " (2)" };
+                setSessions([...sessions, next]);
+                setSelectedId(next.id);
+                setDirty(true);
+                setQuery("");
+              }}
+            >
+              {t("ssh.duplicate")}
+            </button>
+          )}
+        </div>
+      )}
 
       {current && (
         <>
           <div className="settings-section-title">{t("ssh.detail")}</div>
           <div className="ssh-form">
-            <label>{zh?"分组":"Group"}<input value={current.group??""} onChange={e=>patch(current.id,"group",e.target.value)}/></label>
-            <label>{zh?"环境":"Environment"}<select value={current.environment??""} onChange={e=>patch(current.id,"environment",e.target.value)}>
-              <option value="">—</option><option value="test">{zh?"测试":"Test"}</option><option value="staging">{zh?"预发布":"Staging"}</option><option value="production">{zh?"生产":"Production"}</option>
-            </select></label>
-            <label>
-              <span>{t("ssh.name")}</span>
-              <input
-                value={current.name}
-                spellCheck={false}
-                placeholder={t("ssh.namePlaceholder")}
-                onChange={(e) => patch(current.id, "name", e.target.value)}
-              />
-            </label>
             <label>
               <span>{t("ssh.host")}</span>
               <input
@@ -170,6 +200,17 @@ export default function SshPanel({
                 spellCheck={false}
                 placeholder="example.com"
                 onChange={(e) => patch(current.id, "host", e.target.value)}
+              />
+            </label>
+            <label>
+              <span>{t("ssh.port")}</span>
+              <input
+                type="number"
+                min={0}
+                max={65535}
+                value={current.port || ""}
+                placeholder="22"
+                onChange={(e) => patch(current.id, "port", Number(e.target.value) || 0)}
               />
             </label>
             <label>
@@ -182,32 +223,60 @@ export default function SshPanel({
               />
             </label>
             <label>
-              <span>{t("ssh.port")}</span>
+              <span>{t("ssh.name")}</span>
               <input
-                type="number"
-                min={0}
-                max={65535}
-                value={current.port || ""}
-                placeholder="22"
-                onChange={(e) =>
-                  patch(current.id, "port", Number(e.target.value) || 0)
-                }
-              />
-            </label>
-            <label>
-              <span>{t("ssh.keyPath")} <button type="button" className="bg-btn" onClick={() =>
-                invoke<string | null>("remote_pick_key").then(path => {
-                  if (path) patch(current.id, "keyPath", path);
-                }).catch(e => setError(String(e)))
-              }>{t("ssh.pick")}</button></span>
-              <input
-                value={current.keyPath}
+                value={current.name}
                 spellCheck={false}
+                placeholder={t("ssh.namePlaceholder")}
+                onChange={(e) => patch(current.id, "name", e.target.value)}
+              />
+            </label>
+            <label className="ssh-wide">
+              <span>{t("ssh.keyPath")}</span>
+              <span className="ssh-key-row">
+                <input
+                  value={current.keyPath}
+                  spellCheck={false}
+                  placeholder={t("ssh.keyPlaceholder")}
+                  onChange={(e) => patch(current.id, "keyPath", e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="prof-btn"
+                  onClick={() =>
+                    invoke<string | null>("remote_pick_key")
+                      .then((path) => {
+                        if (path) patch(current.id, "keyPath", path);
+                      })
+                      .catch((e) => setError(String(e)))
+                  }
+                >
+                  {t("ssh.pick")}
+                </button>
+              </span>
+            </label>
+            <label>
+              <span>{t("ssh.group")}</span>
+              <input
+                value={current.group ?? ""}
                 placeholder={t("ssh.inheritConfig")}
-                onChange={(e) => patch(current.id, "keyPath", e.target.value)}
+                onChange={(e) => patch(current.id, "group", e.target.value)}
               />
             </label>
             <label>
+              <span>{t("ssh.environment")}</span>
+              <select
+                className="lang-select"
+                value={current.environment ?? ""}
+                onChange={(e) => patch(current.id, "environment", e.target.value)}
+              >
+                <option value="">—</option>
+                <option value="test">{t("ssh.envTest")}</option>
+                <option value="staging">{t("ssh.envStaging")}</option>
+                <option value="production">{t("ssh.envProduction")}</option>
+              </select>
+            </label>
+            <label className="ssh-wide">
               <span>{t("ssh.note")}</span>
               <input
                 value={current.note}
@@ -216,20 +285,59 @@ export default function SshPanel({
               />
             </label>
           </div>
-          {clientPath && <p className="settings-hint">{t("ssh.blankMeansConfig")}</p>}
-          <label><input type="checkbox" checked={!!current.favorite} onChange={e=>patch(current.id,"favorite",e.target.checked)}/> ★ {zh?"收藏":"Favorite"}</label>
+
+          <div className="set-row">
+            <div className="set-row-text">
+              <div className="set-row-title">{t("ssh.favorite")}</div>
+              <div className="set-row-desc">{t("ssh.favoriteDesc")}</div>
+            </div>
+            <button
+              className={"toggle" + (current.favorite ? " on" : "")}
+              aria-pressed={!!current.favorite}
+              onClick={() => patch(current.id, "favorite", !current.favorite)}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+
           <p className="settings-hint">{t("ssh.noPassword")}</p>
+          {clientPath && <p className="settings-hint">{t("ssh.blankMeansConfig")}</p>}
         </>
       )}
 
-      {error && <p className="settings-error">{error}</p>}
+      {error && <p className="prof-error">{error}</p>}
+      {saved && !dirty && <p className="prof-ok">{t("ssh.saved")}</p>}
 
-      <div className="bg-controls">
-        <button className="bg-btn" disabled={!dirty || busy} onClick={save}>
-          {busy ? t("ssh.saving") : t("ssh.save")}
-        </button>
-        {current && <button className="bg-btn" disabled={dirty || busy || !current.user.trim()} onClick={() => onConnect(current)}>{t("ssh.workspace")}</button>}
-        {saved && !dirty && <span className="settings-hint">{t("ssh.saved")}</span>}
+      <div className="prof-actions">
+        {current ? (
+          <button
+            className="prof-btn prof-btn-danger"
+            onClick={() => {
+              if (confirmId !== current.id) return setConfirmId(current.id);
+              setConfirmId("");
+              remove(current.id);
+            }}
+          >
+            {confirmId === current.id ? t("ssh.deleteConfirm") : t("ssh.remove")}
+          </button>
+        ) : (
+          <span />
+        )}
+        <div className="ssh-actions-right">
+          {current && (
+            <button
+              className="prof-btn"
+              disabled={dirty || busy || !current.user.trim()}
+              title={dirty ? t("ssh.saveFirst") : undefined}
+              onClick={() => onConnect(current)}
+            >
+              {t("ssh.workspace")}
+            </button>
+          )}
+          <button className="prof-btn primary" disabled={!dirty || busy} onClick={save}>
+            {busy ? t("ssh.saving") : t("ssh.save")}
+          </button>
+        </div>
       </div>
     </div>
   );

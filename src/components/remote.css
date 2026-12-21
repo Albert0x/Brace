@@ -9,9 +9,12 @@
   cursor: pointer;
 }
 .remote-sidebar, .rf { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.rf, .rf-note { font-size: 12px; padding: 10px; gap: 10px; }
+.rf, .rf-note { font-size: 12px; padding: 0 10px 10px; gap: 10px; }
+.rf-note { padding-top: 10px; }
+/* 和本地文件树同一个表头（.sidebar-head），只是左右已有 .rf 的内边距 */
+.rf .sidebar-head { padding: 10px 2px 0; }
 .rf-note, .rf small, .rf [role=status] { color: var(--ht-dim); }
-.rf header, .rf form, .rf fieldset, .rf-actions {
+.rf form, .rf fieldset, .rf-actions {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -20,15 +23,15 @@
   border: 0;
   min-width: 0;
 }
-.rf header strong, .rf-login small, .rf-list b { color: var(--ht-accent); }
+.rf-login small { color: var(--ht-accent); }
 .rf fieldset { flex-wrap: wrap; }
 .rf-actions { justify-content: end; margin-top: 12px; }
 :is(.rf, .rf-login, .rf-editor) button {
   border: 1px solid var(--ht-border);
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--ht-hover);
   color: inherit;
-  padding: 5px 8px;
+  padding: 6px 10px;
   cursor: pointer;
   font-size: 12px;
 }
@@ -38,8 +41,8 @@
 :is(.rf, .rf-login, .rf-editor) :is(input:not([type=checkbox]), textarea) {
   background: var(--ht-hover);
   border: 1px solid var(--ht-border);
-  border-radius: 5px;
-  padding: 6px;
+  border-radius: 7px;
+  padding: 7px 9px;
   font: 12px var(--mono);
   color: inherit;
   min-width: 0;
@@ -48,7 +51,14 @@
 }
 .rf-list { flex: 1; overflow: auto; }
 .rf-list button { width: 100%; display: flex; gap: 8px; background: transparent; border: 0; }
-.rf-list span, .rf header span { overflow: hidden; white-space: pre; text-overflow: ellipsis; }
+/* 行样式取自本地文件树 .tree-item；这里只把通用按钮的内边距和字号压回去 */
+.rf-list .tree-item { padding: 3px 8px; font-size: 13px; text-align: left; border-radius: 5px; }
+.rf-list .tree-item:enabled:hover { background: rgba(255, 255, 255, 0.06); }
+/* 次要操作做成文字按钮，免得侧栏变成一面按钮墙 */
+.rf .rf-tools { gap: 2px; }
+.rf .rf-tools button { border-color: transparent; background: transparent; color: var(--ht-dim); padding: 4px 8px; }
+.rf .rf-tools button:enabled:hover { color: var(--ht-fg); background: var(--ht-hover); }
+.rf-list span { overflow: hidden; white-space: pre; text-overflow: ellipsis; }
 .rf-name, .rf-login, .rf-editor, .rf [role=alert] { overflow-wrap: anywhere; }
 .rf-name, .rf [role=alert] { max-height: 24%; overflow: auto; }
 .rf-login, .rf-editor {
@@ -69,8 +79,14 @@
   border: 1px solid var(--ht-border);
   border-radius: 12px;
 }
-.rf-login h2 { margin: 8px 0 18px; font-size: 18px; }
-.rf-login code { display: block; padding: 10px; background: var(--ht-hover); user-select: text; }
+.rf-login form { font-size: 13px; color: var(--ht-fg); }
+.rf-login small { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+.rf-login h2 { margin: 6px 0 14px; font-size: 20px; }
+.rf-login p { margin: 0 0 10px; color: var(--ht-dim); font-size: 12px; line-height: 1.6; }
+.rf-login label { font-size: 12px; color: var(--ht-dim); }
+.rf-login label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; color: var(--ht-fg); }
+.rf-login input[type=checkbox] { accent-color: var(--ht-accent); margin: 0; }
+.rf-login code { display: block; padding: 9px 10px; border-radius: 7px; border: 1px solid var(--ht-border); background: var(--ht-hover); font: 12px var(--mono); overflow-wrap: anywhere; user-select: text; }
 .rf-login label, .rf-login input:not([type=checkbox]) { display: block; margin-top: 10px; }
 .rf-login input:not([type=checkbox]) { width: 100%; box-sizing: border-box; }
 .rf-editor { flex-direction: column; z-index: 7; }
@@ -91,7 +107,7 @@
 .server-panel nav { padding:6px 0; border-bottom:1px solid var(--ht-border); margin-bottom:10px; }
 .server-panel button, .server-panel input { margin:3px; overflow-wrap:anywhere; }
 .server-panel label { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
-.server-panel select,.ssh-form select { padding:6px; background:var(--ht-base); border:1px solid var(--ht-border); border-radius:6px; color:inherit; }
+.server-panel select { padding:6px; background:var(--ht-base); border:1px solid var(--ht-border); border-radius:6px; color:inherit; }
 .server-panel pre { background:var(--ht-panel); overflow:auto; padding:12px; font:12px/1.65 var(--mono); user-select:text; white-space:pre-wrap; overflow-wrap:anywhere; max-height:38vh; }
 .server-panel textarea { width:100%; min-height:120px; box-sizing:border-box; }
 .server-panel p { line-height:1.6; color:var(--ht-dim); }
@@ -100,3 +116,23 @@
 .server-stats strong { display:block; margin-top:8px; color:var(--ht-accent); }
 .server-confirm { padding:14px; border:1px solid var(--ht-accent); border-radius:8px; }
 .server-panel:has(.server-confirm) fieldset { display:none; }
+
+/* 服务器面板：排版与设置面板对齐——标签栏同 .settings-tab，统计卡同面板卡片，正文 13px */
+.server-panel { font-size: 13px; color: var(--ht-fg); }
+.server-panel header strong { font-size: 18px; }
+.server-panel header button { border-color: transparent; background: transparent; color: var(--ht-dim); font-size: 16px; }
+.server-panel nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.server-panel nav button {
+  margin: 0;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ht-dim);
+  font-size: 13px;
+}
+.server-panel nav button:enabled:hover { color: var(--ht-fg); background: var(--ht-hover); }
+.server-panel nav button[aria-pressed=true] { background: var(--ht-active); color: var(--ht-fg); }
+.server-stats div { border: 1px solid var(--ht-border); font-size: 12px; color: var(--ht-dim); }
+.server-stats strong { font-size: 18px; font-weight: 600; }
+.server-panel [role=status] { font-size: 12px; color: var(--ht-dim); }
