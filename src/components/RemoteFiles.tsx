@@ -110,7 +110,8 @@ export default function RemoteFiles({ terminalDir, tabId, id, target, offline, s
   const feedback = error ? <div role="alert">{message}{!hints[error] && <details><summary>{zh ? "详情" : "Details"}</summary>{error}</details>}</div> :
     <span role="status">{busy ? (zh ? "处理中…" : "Working…") : done}</span>;
   const marker = edit && edit.text !== edit.original ? <span hidden id={"dirty-" + tabId} /> : null;
-  const panel = manage && <ServerPanel selected={selected ? path : undefined} id={id} dir={dir} target={target} visible={!!sidebar && !offline} close={()=>setManage(false)}/>;
+  // 面板里可能解压、压缩或发布出新条目，关闭时刷新列表，否则看起来像没生效
+  const panel = manage && <ServerPanel selected={selected ? path : undefined} id={id} dir={dir} target={target} visible={!!sidebar && !offline} close={()=>{setManage(false);void refresh();}}/>;
   if (!sidebar) return <>{marker}{panel}</>;
   return <>{marker}{panel}
     {createPortal(<section className="rf" inert={!!edit || !!op || manage && !offline}>

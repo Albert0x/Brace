@@ -307,6 +307,8 @@ export default function SshPanel({
 
       {error && <p className="prof-error">{error}</p>}
       {saved && !dirty && <p className="prof-ok">{t("ssh.saved")}</p>}
+      {/* 置灰的「打开工作区」只有悬停提示，用户会以为根本没有测试入口 */}
+      {current && dirty && <p className="settings-hint">{t("ssh.saveToOpen")}</p>}
 
       <div className="prof-actions">
         {current ? (

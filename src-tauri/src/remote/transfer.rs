@@ -172,8 +172,10 @@ async fn upload(
             progress.check()?;
             let path = format!("{staging}{rel}");
             let input = fs::File::open(&from).await.map_err(err)?;
+            // 普通上传不指定权限，交给服务器 umask（通常得到 644），和 scp/sftp 一致；
+            // 以前写死 0600，上传的网站文件 Nginx 读不到。发布要保证服务账号可读，固定 644
             let mut attrs = FileAttributes::empty();
-            attrs.permissions = Some(if release { 0o644 } else { 0o600 });
+            attrs.permissions = release.then_some(0o644);
             let mut out = s
                 .open_with_flags_and_attributes(
                     path.clone(),

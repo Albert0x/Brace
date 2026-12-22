@@ -106,7 +106,8 @@ export default function StatusBar({
               }}
             >
               <Icon name="key" size={12} />
-              {active?.name.trim() || t("profiles.none")}
+              {/* 没起名的生效配置组显示「未命名」，别和「关闭」混淆 */}
+              {active ? active.name.trim() || t("profiles.untitled") : t("profiles.none")}
             </span>
             {menuOpen && (
               <div className="profile-menu" onClick={(e) => e.stopPropagation()}>
