@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { absolute, cancel, createService, deployment, execute, identifier, metrics, pick, quote, transfer, type Project, type Kind } from "./remoteTasks";
 import { useLang } from "../i18n";
+import PermissionPicker from "./PermissionPicker";
 
 type Panel = "tools" | "monitor" | "deploy" | "docker" | "service" | "nginx" | "ai";
 type Plan = { preview: string; run: () => Promise<void> };
@@ -84,6 +85,20 @@ export default function ServerPanel({ id, target, dir, selected, visible, close 
     return ()=>{stopped=true;clearTimeout(timer);};
   },[tab,visible,id,busy,plan,follow,item]);
 
+  // 权限勾选框从选中项的实际权限开始，而不是固定 644，免得照着错的勾选去改
+  useEffect(() => {
+    if (!visible || tab !== "tools" || !selected) return;
+    let stopped = false;
+    Promise.resolve()
+      .then(() => execute(id, "stat -c %a -- " + absolute(selected)))
+      .then(text => {
+        const m = text.trim().match(/^[0-7]?([0-7]{3})$/);
+        if (!stopped && m) setMode(m[1]);
+      })
+      .catch(e => { if (!stopped) setStatus((zh ? "读取权限失败 · " : "Could not read permissions · ") + String(e)); });
+    return () => { stopped = true; };
+  }, [visible, tab, selected, id, zh]);
+
   const publish = (previous?:string) => prepare(() => {
     const version=previous ?? "v"+Date.now();
     const {preflight,activate}=deployment(project,version);
@@ -137,7 +152,7 @@ export default function ServerPanel({ id, target, dir, selected, visible, close 
           {action(zh?"属性":"Properties",()=>"stat -- "+absolute(selected))}
           {action(zh?"占用空间":"Disk usage",()=>"du -sh -- "+absolute(selected))}
           {action("SHA256",()=>"test -f "+absolute(selected)+" && sha256sum -- "+absolute(selected))}
-          <label>{zh?"权限":"Mode"}<input value={mode} onChange={e=>setMode(e.target.value)}/></label>
+          <div className="perm-row"><span>{zh?"权限":"Mode"}</span><PermissionPicker value={mode} onChange={setMode} zh={zh}/></div>
           {action(zh?"修改权限":"Change permissions",()=>{
             if(!/^[0-7]{3}$/.test(mode))throw new Error("000–777");
             return "test ! -L "+absolute(selected)+" && chmod "+mode+" -- "+absolute(selected);
@@ -147,8 +162,14 @@ export default function ServerPanel({ id, target, dir, selected, visible, close 
             return "set -C\ncd "+quote(dir)+" && tar -czf - -- "+quote(name)+" > "+quote(name+".tar.gz");
           },true)}
           {selected.endsWith(".tar.gz") && action(zh?"解压至新目录":"Extract into new folder",()=>{
-            const folder=absolute(selected+".unpacked");
-            return "mkdir -- "+folder+" && tar --no-same-owner --no-same-permissions -xzf "+absolute(selected)+" -C "+folder;
+            // 目标已存在时依次试 .unpacked-2、-3…，绝不解压进已有目录；mkdir 失败即换下一个名字，
+            // 避免先 test 再 mkdir 之间被别人抢先创建
+            const base=absolute(selected+".unpacked");
+            return "dest="+base+"\nn=1\nuntil mkdir -- \"$dest\" 2>/dev/null; do\n"+
+              "  [ -e \"$dest\" ] || { mkdir -- \"$dest\"; exit 1; }\n"+
+              "  n=$((n+1)); [ $n -le 50 ] || { echo 'no free folder name' >&2; exit 1; }\n"+
+              "  dest="+base+"-$n\ndone\n"+
+              "tar --no-same-owner --no-same-permissions -xzf "+absolute(selected)+" -C \"$dest\" && echo \"$dest\"";
           },true)}
         </>}
       </>}
