@@ -121,6 +121,14 @@
 .server-panel pre { background:var(--ht-panel); overflow:auto; padding:12px; font:12px/1.65 var(--mono); user-select:text; white-space:pre-wrap; overflow-wrap:anywhere; max-height:38vh; }
 .server-panel textarea { width:100%; min-height:120px; box-sizing:border-box; }
 .server-panel p { line-height:1.6; color:var(--ht-dim); }
+.server-panel .perm-row { display:flex; align-items:flex-start; gap:12px; margin:6px 0; }
+.server-panel .perm-row > span { padding-top:9px; }
+.perm-picker { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.perm-picker table { border-collapse:collapse; }
+.perm-picker th, .perm-picker td { padding:3px 10px; text-align:center; font-weight:normal; color:var(--ht-dim); }
+.perm-picker tbody th { text-align:left; color:inherit; }
+.perm-picker input[type=checkbox] { margin:0; accent-color:var(--ht-accent); cursor:pointer; }
+.perm-picker code { font:13px var(--mono); color:var(--ht-dim); }
 .server-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
 .server-stats div { background:var(--ht-panel); border-radius:8px; padding:10px; }
 .server-stats strong { display:block; margin-top:8px; color:var(--ht-accent); }
