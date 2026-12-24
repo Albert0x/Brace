@@ -14,7 +14,8 @@ Effort figures are working days of actual work, not calendar time.
 | 0.2.1 ✅ | Fixes: Ctrl+V paste into Git Bash, Git Bash detection, Alt+click with CJK | 0.5d | No — paste is broken every day |
 | 0.3.0 ✅ | Shell integration + command history | 2-3d | Yes |
 | 0.4.0 ✅ | AI command drafting + SSH/SFTP remote workspace + UI refresh | — | Shipped |
-| 0.5.0 | Third-party API balance | 2-3d | Yes — this is a selling point, not a blocker |
+| 0.5.0 ✅ | Database workspace (PostgreSQL, MySQL, SQLite) + UI redesign | — | Shipped |
+| 0.6.0 | Third-party API balance | 2-3d | Yes — this is a selling point, not a blocker |
 | 0.4.x | Custom shells/WSL + per-tab profile binding | ~3d | Ships alongside, no release of its own |
 
 Versions are cut where **a batch of changes reaches a boundary at which it can be
@@ -212,7 +213,8 @@ Cross-tab, searchable, favouritable. Purely local, so no cost and no latency.
 ## v0.4.0 · AI command suggestions + API balance
 
 > **Shipped as 0.4.0: AI command drafting only** (`Ctrl+Shift+K`), together with the
-> SSH/SFTP remote workspace and a UI refresh. The balance half moves to 0.5.0: the
+> SSH/SFTP remote workspace and a UI refresh. The balance half moves to 0.6.0
+> (0.5.0 went to the database workspace and the UI redesign): the
 > HTTP + Profile credential layer now exists from the drafting work, so it no longer
 > has to ship in the same release to avoid building that layer twice.
 

@@ -28,6 +28,8 @@ custom backgrounds in a lightweight native window.
 - Resizable file tree pane
 - Saved SSH targets that open as ordinary tabs, driven by the system OpenSSH
   client so keys, `known_hosts` and `~/.ssh/config` all still apply
+- Database workspace for PostgreSQL, MySQL and SQLite: query editor, table
+  browsing, row editing, read-only by default, passwords never saved
 - Session restore for the previous tab group (shell + directory per tab)
 - Built-in themes and optional custom backgrounds
 - Tauri desktop packaging for Windows
