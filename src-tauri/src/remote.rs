@@ -46,11 +46,31 @@ enum Input {
     Data(String),
     Size(u32, u32),
 }
-struct Connection {
+pub(crate) struct Connection {
+    /// 对应 SSH 会话列表里的 id，数据库隧道用它找现成的连接
+    session: String,
     client: client::Handle<Verify>,
     files: OnceCell<SftpSession>,
     input: OnceCell<mpsc::Sender<Input>>,
     stop: tokio::sync::Notify,
+}
+
+impl Connection {
+    /// 让服务器代为连接 host:port，地址从服务器一侧解析
+    pub(crate) async fn tunnel(
+        &self,
+        host: &str,
+        port: u16,
+    ) -> Result<russh::ChannelStream<client::Msg>> {
+        self.client
+            .channel_open_direct_tcpip(host, port.into(), "127.0.0.1", 0)
+            .await
+            .map(|c| c.into_stream())
+            .map_err(|e| format!("tunnel: {e}"))
+    }
+    pub(crate) fn serves(&self, session: &str) -> bool {
+        self.session == session && !self.client.is_closed()
+    }
 }
 
 #[derive(Default)]
@@ -63,6 +83,19 @@ impl Remotes {
             .get(id)
             .cloned()
             .ok_or("offline".into())
+    }
+    /// 这个 SSH 会话已经登录好的连接
+    pub(crate) fn live(&self, session: &str) -> Option<Arc<Connection>> {
+        self.0
+            .lock()
+            .ok()?
+            .values()
+            .find(|c| c.serves(session))
+            .cloned()
+    }
+    /// 取走一条专为数据库登录的连接，之后它的生命周期跟着数据库会话走
+    pub(crate) fn take(&self, id: &str) -> Option<Arc<Connection>> {
+        self.0.lock().ok()?.remove(id)
     }
     fn send(&self, id: &str, msg: Input) -> Result<()> {
         self.get(id)?
@@ -229,6 +262,7 @@ pub(crate) async fn remote_login(
     state.0.lock().map_err(err)?.insert(
         id,
         Arc::new(Connection {
+            session: session_id,
             client,
             files: OnceCell::new(),
             input: OnceCell::new(),
@@ -532,7 +566,7 @@ mod tests {
 }
 
 #[cfg(test)]
-mod protocol_tests {
+pub(crate) mod protocol_tests {
     use super::*;
     use russh::{
         keys::{Algorithm, PrivateKey},
@@ -549,6 +583,61 @@ mod protocol_tests {
         ) -> std::result::Result<server::Auth, Self::Error> {
             Ok(server::Auth::Accept)
         }
+        // 和真实 sshd 一样替客户端去连目标地址，数据库隧道的测试用
+        async fn channel_open_direct_tcpip(
+            &mut self,
+            channel: russh::Channel<server::Msg>,
+            host: &str,
+            port: u32,
+            _: &str,
+            _: u32,
+            reply: server::ChannelOpenHandle,
+            _: &mut server::Session,
+        ) -> std::result::Result<(), Self::Error> {
+            if let Ok(mut to) = tokio::net::TcpStream::connect((host, port as u16)).await {
+                reply.accept().await;
+                tokio::spawn(async move {
+                    let _ =
+                        tokio::io::copy_bidirectional(&mut channel.into_stream(), &mut to).await;
+                });
+            }
+            Ok(())
+        }
+    }
+
+    /// 一条连到进程内测试服务器、已登录的连接
+    pub(crate) async fn connected(session: &str) -> Arc<Connection> {
+        let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
+        let expected = Some(key.public_key().fingerprint(HashAlg::Sha256).to_string());
+        let config = server::Config {
+            keys: vec![key],
+            ..Default::default()
+        };
+        let (a, b) = tokio::io::duplex(65536);
+        tokio::spawn(async move {
+            if let Ok(session) = server::run_stream(Arc::new(config), b, TestServer).await {
+                let _ = session.await;
+            }
+        });
+        let verify = Verify {
+            expected,
+            observed: Default::default(),
+        };
+        let mut client = client::connect_stream(Default::default(), a, verify)
+            .await
+            .unwrap();
+        assert!(client
+            .authenticate_password("test", "")
+            .await
+            .unwrap()
+            .success());
+        Arc::new(Connection {
+            session: session.into(),
+            client,
+            files: OnceCell::new(),
+            input: OnceCell::new(),
+            stop: Default::default(),
+        })
     }
 
     #[tokio::test]
@@ -667,6 +756,7 @@ mod loopback {
             .unwrap();
         assert!(auth.success());
         let conn = Connection {
+            session: String::new(),
             client,
             files: OnceCell::new(),
             input: OnceCell::new(),
