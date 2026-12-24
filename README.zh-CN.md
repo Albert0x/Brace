@@ -20,6 +20,7 @@ Brace 是一款基于 Tauri、React、TypeScript、Rust 和 xterm.js
 - 环境变量配置组，一键切换中转 API 端点与代理，密钥经 Windows DPAPI 加密后落盘
 - 文件树 Git 装饰，提交面板支持按文件勾选与 diff 查看
 - 支持搜索、链接跳转、复制粘贴和字体大小设置
+- 数据库工作区，支持 PostgreSQL、MySQL 和 SQLite：写 SQL、浏览和编辑表数据，默认只读，密码不落盘
 - 会话恢复：重开自动还原上次的标签组（每个标签的 shell 与目录）
 - 内置主题和自定义背景
 - 支持 Tauri 的 Windows 桌面打包
