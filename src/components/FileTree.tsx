@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useT } from "../i18n";
 import { useFileTree, type FileEntry } from "../hooks/useFileTree";
 import FileEntryDialog, { type EntryAction } from "./FileEntryDialog";
-import Icon from "./Icon";
+import Icon, { BraceMark } from "./Icon";
+import { Menu, MenuItem, MenuSep } from "./Overlay";
 
 export interface GitStatus {
   isRepo: boolean;
@@ -32,6 +33,7 @@ function statusClass(code: string): string {
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf("\\"));
 
 interface NodeHandlers {
+  activePath?: string; // 正在预览的文件
   onOpenDir: (path: string) => void;
   onOpenFile: (path: string, name: string) => void;
   onShowInTerminal: (path: string) => void;
@@ -68,6 +70,7 @@ function TreeNode({
   const code = gitDeco && gitStatus ? gitStatus.files[entry.path] : undefined;
   const ignored = code === "!" || parentIgnored;
   // 脏目录集合在上层一次性算好，这里 O(1) 查表
+  const selected = !entry.is_dir && entry.path === handlers.activePath;
   const folderDirty = entry.is_dir && dirtyDirs.has(entry.path);
   const nameCls =
     "tree-name" + (code && code !== "!" ? " git-" + statusClass(code) : "");
@@ -75,7 +78,11 @@ function TreeNode({
   return (
     <div>
       <div
-        className={"tree-item" + (ignored ? " git-ignored" : "")}
+        className={
+          "tree-item" +
+          (ignored ? " git-ignored" : "") +
+          (selected ? " selected" : "")
+        }
         style={{ paddingLeft: 8 + depth * 14 }}
         onClick={() =>
           entry.is_dir
@@ -90,15 +97,19 @@ function TreeNode({
         }}
         title={entry.is_dir ? t("tree.enterDir", { path: entry.path }) : entry.path}
       >
+        {selected && <BraceMark side="left" />}
         <span className="tree-arrow">
-          {entry.is_dir ? (expanded ? "▾" : "▸") : ""}
+          {entry.is_dir && <Icon name={expanded ? "chevronDown" : "chevronRight"} size={12} />}
         </span>
-        <span className="tree-icon">{entry.is_dir ? "📁" : "📄"}</span>
+        <span className={"tree-icon" + (entry.is_dir ? " dir" : "")}>
+          <Icon name={entry.is_dir ? "folder" : "file"} size={15} />
+        </span>
         <span className={nameCls}>{entry.name}</span>
         {code && code !== "!" && (
           <span className={"git-badge git-" + statusClass(code)}>{code}</span>
         )}
         {folderDirty && !code && <span className="git-dot" />}
+        {selected && <BraceMark side="right" />}
       </div>
       {expanded &&
         children
@@ -124,6 +135,7 @@ function TreeNode({
 // 文件树：根目录受控（跟随活动终端 cwd），双击文件夹反向驱动终端 cd
 export default function FileTree({
   rootPath,
+  activePath,
   onOpenDir,
   onOpenFile,
   onShowInTerminal,
@@ -132,6 +144,7 @@ export default function FileTree({
   gitDeco,
 }: {
   rootPath: string;
+  activePath?: string;
   onOpenDir: (path: string) => void;
   onOpenFile: (path: string, name: string) => void;
   onShowInTerminal: (path: string) => void;
@@ -153,13 +166,6 @@ export default function FileTree({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [menu]);
 
   // 把每个改动文件的各级父目录预先标脏，树上查表就行。
   // 自底向上走，碰到已标过的祖先就停——它上面的必然也已经标过了
@@ -229,6 +235,7 @@ export default function FileTree({
   const visibleRoot = rootEntries.filter((e) => showHidden || !e.hidden);
 
   const handlers: NodeHandlers = {
+    activePath,
     onOpenDir,
     onOpenFile,
     onShowInTerminal,
@@ -236,17 +243,28 @@ export default function FileTree({
   };
 
   const menuEntry = menu?.entry ?? null;
+  const pick = (run: () => void) => () => {
+    setMenu(null);
+    run();
+  };
 
   return (
     <>
       <div className="sidebar-head">
-        <span title={rootPath}>{rootName.toUpperCase()}</span>
+        <span title={rootPath}>{rootName}</span>
         <span
           className="sidebar-actions"
           title={t("tree.newFile")}
           onClick={() => openDialog("newFile", null)}
         >
           <Icon name="plus" size={14} />
+        </span>
+        <span
+          className="sidebar-actions"
+          title={t("tree.newFolder")}
+          onClick={() => openDialog("newFolder", null)}
+        >
+          <Icon name="folderPlus" size={14} />
         </span>
         <span
           className="sidebar-actions"
@@ -282,93 +300,50 @@ export default function FileTree({
       </div>
 
       {menu && (
-        <div
-          className="ctx-menu"
-          // 靠近屏幕下缘时向上展开，免得菜单被切掉一半
-          style={
-            menu.y > window.innerHeight / 2
-              ? { left: menu.x, bottom: window.innerHeight - menu.y }
-              : { left: menu.x, top: menu.y }
-          }
-          onClick={(e) => e.stopPropagation()}
-        >
-          {menuEntry && !menuEntry.is_dir && (
-            <div
-              className="ctx-item"
-              onClick={() => {
-                onOpenFile(menuEntry.path, menuEntry.name);
-                setMenu(null);
-              }}
-            >
-              <span>{t("ctx.preview")}</span>
-            </div>
-          )}
-          {menuEntry && (
-            <div
-              className="ctx-item"
-              onClick={() => {
-                if (menuEntry.is_dir) onOpenDir(menuEntry.path);
-                else onShowInTerminal(menuEntry.path);
-                setMenu(null);
-              }}
-            >
-              <span>
-                {menuEntry.is_dir ? t("ctx.cdHere") : t("ctx.showInTerminal")}
-              </span>
-            </div>
-          )}
-          {menuEntry && <div className="ctx-sep" />}
-
-          <div className="ctx-item" onClick={() => openDialog("newFile", menuEntry)}>
-            <span>{t("tree.newFile")}</span>
-          </div>
-          <div
-            className="ctx-item"
-            onClick={() => openDialog("newFolder", menuEntry)}
-          >
-            <span>{t("tree.newFolder")}</span>
-          </div>
-
+        <Menu label={menuEntry?.name ?? rootName} at={menu} onClose={() => setMenu(null)}>
           {menuEntry && (
             <>
-              <div className="ctx-sep" />
-              <div
-                className="ctx-item"
-                onClick={() => openDialog("rename", menuEntry)}
+              {!menuEntry.is_dir && (
+                <MenuItem icon="eye" onSelect={pick(() => onOpenFile(menuEntry.path, menuEntry.name))}>
+                  {t("ctx.preview")}
+                </MenuItem>
+              )}
+              <MenuItem
+                icon="terminal"
+                onSelect={pick(() =>
+                  menuEntry.is_dir ? onOpenDir(menuEntry.path) : onShowInTerminal(menuEntry.path),
+                )}
               >
-                <span>{t("tree.rename")}</span>
-              </div>
-              <div
-                className="ctx-item danger"
-                onClick={() => openDialog("delete", menuEntry)}
-              >
-                <span>{t("tree.delete")}</span>
-              </div>
+                {menuEntry.is_dir ? t("ctx.cdHere") : t("ctx.showInTerminal")}
+              </MenuItem>
+              <MenuSep />
             </>
           )}
-
-          <div className="ctx-sep" />
-          <div
-            className="ctx-item"
-            onClick={() => {
-              navigator.clipboard
-                .writeText(menuEntry?.path ?? rootPath)
-                .catch(() => {});
-              setMenu(null);
-            }}
+          <MenuItem icon="file" onSelect={() => openDialog("newFile", menuEntry)}>{t("tree.newFile")}</MenuItem>
+          <MenuItem icon="folderPlus" onSelect={() => openDialog("newFolder", menuEntry)}>{t("tree.newFolder")}</MenuItem>
+          {menuEntry && (
+            <MenuItem icon="pencil" onSelect={() => openDialog("rename", menuEntry)}>{t("tree.rename")}</MenuItem>
+          )}
+          <MenuItem
+            icon="copy"
+            onSelect={pick(() => void navigator.clipboard.writeText(menuEntry?.path ?? rootPath).catch(console.error))}
           >
-            <span>{t("tree.copyPath")}</span>
-          </div>
-          <div
-            className="ctx-item"
-            onClick={() => {
-              revealItemInDir(menuEntry?.path ?? rootPath).catch(console.error);
-              setMenu(null);
-            }}
+            {t("tree.copyPath")}
+          </MenuItem>
+          <MenuItem
+            icon="folder"
+            onSelect={pick(() => void revealItemInDir(menuEntry?.path ?? rootPath).catch(console.error))}
           >
-            <span>{t("tree.revealInExplorer")}</span>
-          </div>
-        </div>
+            {t("tree.revealInExplorer")}
+          </MenuItem>
+          {/* 删除单独放最后，离常用项远一点 */}
+          {menuEntry && (
+            <>
+              <MenuSep />
+              <MenuItem icon="trash" danger onSelect={() => openDialog("delete", menuEntry)}>{t("tree.delete")}</MenuItem>
+            </>
+          )}
+        </Menu>
       )}
 
       {dialog && (

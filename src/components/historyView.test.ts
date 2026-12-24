@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dayGroup,
   historyUnsupportedReason,
   relativeTime,
   visibleEntries,
@@ -16,6 +17,17 @@ const e = (command: string, extra: Partial<HistoryEntry> = {}): HistoryEntry => 
   at: 0,
   favorite: false,
   ...extra,
+});
+
+describe("按天分组", () => {
+  it("按日历日算，不按 24 小时算", () => {
+    const now = new Date(2026, 11, 24, 0, 30);
+    const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime();
+    expect(dayGroup(at(24, 0), now)).toBe("history.today");
+    expect(dayGroup(at(23, 23), now)).toBe("history.yesterday");
+    expect(dayGroup(at(23, 0), now)).toBe("history.yesterday");
+    expect(dayGroup(at(22, 23), now)).toBe("history.earlier");
+  });
 });
 
 describe("命令历史列表", () => {

@@ -1,17 +1,18 @@
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import ProfilePanel from "./ProfilePanel";
-import SshPanel from "./SshPanel";
 import { DEFAULT_COMMIT_TYPES } from "./GitPanel";
 import { THEMES, type Theme } from "../themes";
-import Icon, { type IconName } from "./Icon";
+import { Dialog } from "./Overlay";
+import Icon, { BraceMark, type IconName } from "./Icon";
 import logo from "../assets/brace-logo.png";
-import { useLang, LANGS, type Lang } from "../i18n";
-import type { SshSession } from "../hooks/useSshSessions";
+import { useLang, LANGS } from "../i18n";
+import "./controls.css";
+import "./settings.css";
 
 const REPO_URL = "https://github.com/Albert0x/Brace";
 
@@ -27,11 +28,13 @@ interface StatuslineStatus {
 }
 
 interface Props {
-  open: boolean;
+  visible: boolean;
+  main: HTMLElement | null; // 设置内容挂到主区，盖住终端
   onClose: () => void;
   currentTheme: string;
   onSelectTheme: (t: Theme) => void;
-  hasBg: boolean;
+  lightActive: boolean; // 当前是浅色外观，主题暂时不起作用
+  bgImage: string;
   overlay: number;
   bgError: string;
   onPickBg: (dataUrl: string) => void;
@@ -51,25 +54,19 @@ interface Props {
   onCursorBlink: (v: boolean) => void;
   scrollback: number;
   onScrollback: (v: number) => void;
-  sshSessions: SshSession[];
-  // 打开时要落到的页。SSH 按钮要 ssh，AI 起草没配置时要 profiles
-  requestTab: Tab | null;
   onShowWelcome: () => void;
-  onConnect: (session: SshSession) => void;
-  sshClientPath: string | null;
-  onSshChanged: () => void;
   commitTypes: string;
   onCommitTypes: (v: string) => void;
   debugInput: boolean;
   onDebugInput: (v: boolean) => void;
-  onProfilesChanged: () => void;
 }
 
-function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       className={"toggle" + (on ? " on" : "")}
       onClick={() => onChange(!on)}
+      aria-label={label}
       aria-pressed={on}
     >
       <span className="toggle-knob" />
@@ -77,15 +74,7 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
   );
 }
 
-function Row({
-  title,
-  desc,
-  children,
-}: {
-  title: string;
-  desc?: string;
-  children: React.ReactNode;
-}) {
+function Row({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
   return (
     <div className="set-row">
       <div className="set-row-text">
@@ -97,20 +86,41 @@ function Row({
   );
 }
 
-export type Tab = "general" | "themes" | "profiles" | "ssh" | "about";
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="set-sec">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
 
+const TABS = [
+  { id: "general", key: "settings.general", icon: "settings" },
+  { id: "themes", key: "settings.themes", icon: "palette" },
+  { id: "about", key: "settings.about", icon: "info" },
+] as const satisfies readonly { id: string; key: string; icon: IconName }[];
+
+const MODES = [
+  { id: "system", key: "appearance.system" },
+  { id: "light", key: "appearance.light" },
+  { id: "dark", key: "appearance.dark" },
+] as const;
+
+const ZOOM_MIN = 0.7;
+const ZOOM_MAX = 1.5;
+
+// 设置页：侧栏选分类，内容在主区
 export default function SettingsPanel(props: Props) {
   const { lang, setLang, t } = useLang();
-  const [tab, setTab] = useState<Tab>("general");
-  const [lastRequest, setLastRequest] = useState<Tab | null>(null);
-  if (lastRequest !== props.requestTab) {
-    setLastRequest(props.requestTab);
-    if (props.requestTab) setTab(props.requestTab);
-  }
+  const { visible, main } = props;
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("general");
   const [checking, setChecking] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<{
     type: "info" | "confirm";
+    title?: string; // 不给就是「检查更新」
     message: string;
+    action?: string;
     onConfirm?: () => void;
   } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -131,18 +141,18 @@ export default function SettingsPanel(props: Props) {
       .catch(() => {});
   };
   useEffect(() => {
-    if (props.open) refreshLogInfo();
-  }, [props.open]);
+    if (visible) refreshLogInfo();
+  }, [visible]);
 
   const [slStatus, setSlStatus] = useState<StatuslineStatus | null>(null);
   const [slBusy, setSlBusy] = useState(false);
   const [slError, setSlError] = useState("");
   useEffect(() => {
-    if (props.open)
+    if (visible)
       invoke<StatuslineStatus>("statusline_status")
         .then(setSlStatus)
         .catch(() => {});
-  }, [props.open]);
+  }, [visible]);
   const toggleStatusline = async (on: boolean, force = false) => {
     setSlBusy(true);
     setSlError("");
@@ -159,8 +169,6 @@ export default function SettingsPanel(props: Props) {
     setSlBusy(false);
   };
 
-  if (!props.open) return null;
-
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -170,455 +178,379 @@ export default function SettingsPanel(props: Props) {
     e.target.value = "";
   };
 
-  const TABS: { id: Tab; key: string; icon: IconName }[] = [
-    { id: "general", key: "settings.general", icon: "settings" },
-    { id: "themes", key: "settings.themes", icon: "palette" },
-    { id: "profiles", key: "settings.profiles", icon: "key" },
-    { id: "ssh", key: "settings.ssh", icon: "server" },
-    { id: "about", key: "settings.about", icon: "info" },
-  ];
+  const checkUpdate = async () => {
+    if (checking) return;
+    setChecking(true);
+    try {
+      // updater 的 reqwest 不认 Windows 系统代理，国内开 clash 系统代理
+      // 会连不上 github——先读系统代理传给 check()，让检查更新能走代理
+      const proxy = await invoke<string | null>("system_proxy").catch(() => null);
+      const update = await check(proxy ? { proxy } : undefined);
+      if (update) {
+        setUpdateStatus({
+          type: "confirm",
+          title: t("update.found", { v: update.version }),
+          message: t("update.restart") + (update.body ? "\n\n" + update.body : ""),
+          onConfirm: async () => {
+            let total = 0;
+            let done = 0;
+            setUpdateStatus({
+              type: "info",
+              message: t("update.downloading", { p: 0 }),
+            });
+            try {
+              await update.downloadAndInstall((e) => {
+                if (e.event === "Started")
+                  total = e.data.contentLength ?? 0;
+                else if (e.event === "Progress") {
+                  done += e.data.chunkLength;
+                  const p =
+                    total > 0
+                      ? Math.round((done / total) * 100)
+                      : 0;
+                  setUpdateStatus({
+                    type: "info",
+                    message: t("update.downloading", { p }),
+                  });
+                }
+              });
+              await relaunch();
+            } catch (err) {
+              setUpdateStatus({
+                type: "info",
+                message: t("update.failed", { e: String(err) }),
+              });
+            }
+          },
+        });
+      } else {
+        setUpdateStatus({
+          type: "info",
+          message: t("update.latest", { v: appVersion }),
+        });
+      }
+    } catch (e) {
+      setUpdateStatus({
+        type: "info",
+        message: t("update.failed", { e: String(e) }),
+      });
+    } finally {
+      setChecking(false);
+    }
+  };
 
-  return (
-    <div className="settings-overlay" onClick={props.onClose}>
-      <div className="settings-panel" onClick={(e) => e.stopPropagation()}>
-        {updateStatus && (
-          <div
-            className="update-modal-overlay"
-            onClick={() => setUpdateStatus(null)}
-          >
-            <div className="update-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="update-modal-msg">{updateStatus.message}</div>
-              <div className="update-modal-actions">
-                {updateStatus.type === "confirm" && (
-                  <button
-                    className="update-modal-btn"
-                    onClick={() => setUpdateStatus(null)}
-                  >
-                    {t("update.cancel")}
-                  </button>
-                )}
-                <button
-                  className="update-modal-btn primary"
-                  onClick={() => {
-                    const c = updateStatus.onConfirm;
-                    setUpdateStatus(null);
-                    c?.();
-                  }}
-                >
-                  {updateStatus.type === "confirm" ? t("update.confirm") : t("update.ok")}
+  // 步进后按百分比取整，免得 0.05 累加出 1.0500000000000003
+  const zoomBy = (d: number) =>
+    props.onUiZoom(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((props.uiZoom + d) * 100) / 100)));
+
+  const general = (
+    <div className="set-cols">
+      <div>
+        <Section title={t("general.appearance")}>
+          <Row title={t("general.mode")}>
+            <div className="seg" role="group" aria-label={t("general.mode")}>
+              {MODES.map((m) => (
+                <button key={m.id} aria-pressed={props.appearance === m.id} onClick={() => props.onAppearance(m.id)}>
+                  {t(m.key)}
                 </button>
-              </div>
+              ))}
             </div>
-          </div>
-        )}
-
-        <div className="settings-tabs">
-          {TABS.map((tb) => (
-            <button
-              key={tb.id}
-              className={"settings-tab" + (tab === tb.id ? " active" : "")}
-              onClick={() => setTab(tb.id)}
-            >
-              <Icon name={tb.icon} size={14} />
-              {t(tb.key)}
-            </button>
-          ))}
-          <button className="settings-close" onClick={props.onClose} title={t("settings.close")}>
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-
-        <div className="settings-body">
-          {/* ---------- General ---------- */}
-          {tab === "general" && (
-            <>
-              <h2 className="settings-h2">{t("settings.general")}</h2>
-              <p className="settings-sub">{t("general.sub")}</p>
-
-              <div className="settings-section-title">{t("general.appearance")}</div>
-              <div className="appearance-grid">
-                {([
-                  { id: "system", key: "appearance.system", icon: "monitor" },
-                  { id: "light", key: "appearance.light", icon: "sun" },
-                  { id: "dark", key: "appearance.dark", icon: "moon" },
-                ] as const).map((a) => (
-                  <div
-                    key={a.id}
-                    className={
-                      "appearance-card" + (props.appearance === a.id ? " selected" : "")
-                    }
-                    onClick={() => props.onAppearance(a.id)}
-                  >
-                    <Icon name={a.icon} size={20} className="appearance-icon" />
-                    <div>{t(a.key)}</div>
-                  </div>
-                ))}
-              </div>
-              <p className="settings-hint">{t("general.themeHint")}</p>
-
-              <div className="settings-section-title">{t("general.language")}</div>
-              <Row title={t("general.language")} desc={t("general.languageDesc")}>
-                <select
-                  className="lang-select"
-                  value={lang}
-                  onChange={(e) => setLang(e.target.value as Lang)}
-                >
-                  {LANGS.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-              </Row>
-
-              <div className="settings-section-title">{t("general.zoom")}</div>
-              <Row title={t("general.uiZoom")} desc={`${Math.round(props.uiZoom * 100)}%`}>
-                <input
-                  type="range"
-                  min={0.7}
-                  max={1.5}
-                  step={0.05}
-                  value={props.uiZoom}
-                  onChange={(e) => props.onUiZoom(Number(e.target.value))}
-                  className="set-range"
-                />
-              </Row>
-
-              <div className="settings-section-title">{t("general.explorer")}</div>
-              <Row title={t("general.showHidden")} desc={t("general.showHiddenDesc")}>
-                <Toggle on={props.showHidden} onChange={props.onShowHidden} />
-              </Row>
-              <Row title={t("general.gitDeco")} desc={t("general.gitDecoDesc")}>
-                <Toggle on={props.gitDeco} onChange={props.onGitDeco} />
-              </Row>
-
-              <div className="settings-section-title">{t("general.terminal")}</div>
-              <Row title={t("general.webgl")} desc={t("general.webglDesc")}>
-                <Toggle on={props.webgl} onChange={props.onWebgl} />
-              </Row>
-              <Row title={t("general.cursorBlink")} desc={t("general.cursorBlinkDesc")}>
-                <Toggle on={props.cursorBlink} onChange={props.onCursorBlink} />
-              </Row>
-              <Row
-                title={t("general.scrollback")}
-                desc={t("general.scrollbackDesc")}
-              >
-                <select
-                  className="lang-select"
-                  value={String(props.scrollback)}
-                  onChange={(e) => props.onScrollback(Number(e.target.value))}
-                >
-                  {SCROLLBACK_CHOICES.map((n) => (
-                    <option key={n} value={n}>
-                      {n.toLocaleString()}
-                    </option>
-                  ))}
-                </select>
-              </Row>
-
-              <div className="settings-section-title">{t("general.git")}</div>
-              <Row title={t("general.commitTypes")} desc={t("general.commitTypesDesc")}>
-                <input
-                  className="set-text"
-                  value={props.commitTypes}
-                  spellCheck={false}
-                  placeholder={DEFAULT_COMMIT_TYPES}
-                  onChange={(e) => props.onCommitTypes(e.target.value)}
-                />
-              </Row>
-
-              <div className="settings-section-title">{t("usage.title")}</div>
-              <Row title={t("usage.enable")} desc={t("usage.enableDesc")}>
-                <Toggle
-                  on={!!slStatus?.configured}
-                  onChange={(v) => !slBusy && toggleStatusline(v)}
-                />
-              </Row>
-              {slStatus && !slStatus.nodeAvailable && (
-                <p className="settings-hint">{t("usage.noNode")}</p>
-              )}
-              {slStatus?.occupiedByOther && (
-                <p className="settings-hint">
-                  {t("usage.occupied", { cmd: slStatus.otherCommand })}
-                  <button
-                    className="sl-takeover"
-                    onClick={() =>
-                      setUpdateStatus({
-                        type: "confirm",
-                        message: t("usage.takeoverConfirm"),
-                        onConfirm: () => toggleStatusline(true, true),
-                      })
-                    }
-                  >
-                    {t("usage.takeover")}
-                  </button>
-                </p>
-              )}
-              {slError && (
-                <p className="settings-hint" style={{ color: "#e06c75" }}>
-                  {slError}
-                </p>
-              )}
-            </>
-          )}
-
-          {/* ---------- Themes ---------- */}
-          {tab === "themes" && (
-            <>
-              <h2 className="settings-h2">{t("settings.themes")}</h2>
-              <p className="settings-sub">{t("themes.sub")}</p>
-
-              <div className="settings-section-title">{t("themes.theme")}</div>
-              <div className="theme-grid">
-                {THEMES.map((th) => (
-                  <div
-                    key={th.id}
-                    className={
-                      "theme-card" + (th.id === props.currentTheme ? " selected" : "")
-                    }
-                    onClick={() => props.onSelectTheme(th)}
-                  >
-                    <div className="theme-swatch" style={{ background: th.ui.bg }}>
-                      <span style={{ background: th.ui.accent }} />
-                      <span style={{ background: th.ui.fg }} />
-                      <span style={{ background: th.ui.dim }} />
-                    </div>
-                    <div className="theme-meta">
-                      <div className="theme-name">{th.name}</div>
-                      <div className="theme-desc">{th.desc}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="settings-section-title" style={{ marginTop: 20 }}>
-                {t("themes.background")}
-              </div>
-              <div className="bg-controls">
-                <button className="bg-btn" onClick={() => fileRef.current?.click()}>
-                  {t("themes.pickImage")}
+          </Row>
+          <Row title={t("general.language")}>
+            <div className="seg" role="group" aria-label={t("general.language")}>
+              {LANGS.map((l) => (
+                <button key={l.code} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
+                  {l.label}
                 </button>
-                {props.hasBg && (
-                  <button className="bg-btn bg-btn-clear" onClick={props.onClearBg}>
-                    {t("themes.clear")}
-                  </button>
-                )}
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: "none" }}
-                  onChange={onFile}
-                />
-              </div>
-              {props.bgError && (
-                <p className="settings-error">{props.bgError}</p>
-              )}
-              {props.hasBg && (
-                <div className="bg-slider">
-                  <span>{t("themes.overlay")}</span>
-                  <input
-                    type="range"
-                    min={0.2}
-                    max={0.95}
-                    step={0.05}
-                    value={props.overlay}
-                    onChange={(e) => props.onOverlay(Number(e.target.value))}
-                  />
-                  <span className="bg-slider-val">
-                    {Math.round(props.overlay * 100)}%
-                  </span>
-                </div>
-              )}
-            </>
-          )}
+              ))}
+            </div>
+          </Row>
+          <Row title={t("general.uiZoom")}>
+            <div className="stepper" role="group" aria-label={t("general.uiZoom")}>
+              <button aria-label={t("general.zoomOut")} disabled={props.uiZoom <= ZOOM_MIN} onClick={() => zoomBy(-0.05)}>
+                <Icon name="minus" size={14} />
+              </button>
+              <output>{Math.round(props.uiZoom * 100)}%</output>
+              <button aria-label={t("general.zoomIn")} disabled={props.uiZoom >= ZOOM_MAX} onClick={() => zoomBy(0.05)}>
+                <Icon name="plus" size={14} />
+              </button>
+            </div>
+          </Row>
+        </Section>
 
-          {/* ---------- Profiles ---------- */}
-          {tab === "profiles" && (
-            <ProfilePanel onChanged={props.onProfilesChanged} />
-          )}
+        <Section title={t("general.explorer")}>
+          <Row title={t("general.showHidden")} desc={t("general.showHiddenDesc")}>
+            <Toggle label={t("general.showHidden")} on={props.showHidden} onChange={props.onShowHidden} />
+          </Row>
+          <Row title={t("general.gitDeco")} desc={t("general.gitDecoDesc")}>
+            <Toggle label={t("general.gitDeco")} on={props.gitDeco} onChange={props.onGitDeco} />
+          </Row>
+        </Section>
 
-          {/* ---------- SSH ---------- */}
-          {tab === "ssh" && (
-            <SshPanel
-              sessions={props.sshSessions}
-              onConnect={props.onConnect}
-              clientPath={props.sshClientPath}
-              onChanged={props.onSshChanged}
+        <Section title={t("general.git")}>
+          <label className="set-field">
+            <span className="set-row-title">{t("general.commitTypes")}</span>
+            <span className="set-row-desc">{t("general.commitTypesDesc")}</span>
+            <input
+              className="fi"
+              value={props.commitTypes}
+              spellCheck={false}
+              placeholder={DEFAULT_COMMIT_TYPES}
+              onChange={(e) => props.onCommitTypes(e.target.value)}
             />
+          </label>
+        </Section>
+      </div>
+
+      <div>
+        <Section title={t("general.terminal")}>
+          <Row title={t("general.webgl")} desc={t("general.webglDesc")}>
+            <Toggle label={t("general.webgl")} on={props.webgl} onChange={props.onWebgl} />
+          </Row>
+          <Row title={t("general.cursorBlink")} desc={t("general.cursorBlinkDesc")}>
+            <Toggle label={t("general.cursorBlink")} on={props.cursorBlink} onChange={props.onCursorBlink} />
+          </Row>
+          <Row title={t("general.scrollback")} desc={t("general.scrollbackDesc")}>
+            <select
+              className="fi"
+              aria-label={t("general.scrollback")}
+              value={String(props.scrollback)}
+              onChange={(e) => props.onScrollback(Number(e.target.value))}
+            >
+              {SCROLLBACK_CHOICES.map((n) => (
+                <option key={n} value={n}>
+                  {n.toLocaleString()}
+                </option>
+              ))}
+            </select>
+          </Row>
+        </Section>
+
+        <Section title={t("usage.title")}>
+          <Row title={t("usage.enable")} desc={t("usage.enableDesc")}>
+            <Toggle
+              label={t("usage.enable")}
+              on={!!slStatus?.configured}
+              onChange={(v) => !slBusy && toggleStatusline(v)}
+            />
+          </Row>
+          {slStatus && !slStatus.nodeAvailable && <p className="set-hint">{t("usage.noNode")}</p>}
+          {slStatus?.occupiedByOther && (
+            <div className="set-hint">
+              <p>{t("usage.occupied", { cmd: slStatus.otherCommand })}</p>
+              <button
+                onClick={() =>
+                  setUpdateStatus({
+                    type: "confirm",
+                    title: t("usage.takeoverTitle"),
+                    message: t("usage.takeoverConfirm"),
+                    action: t("usage.takeover"),
+                    onConfirm: () => toggleStatusline(true, true),
+                  })
+                }
+              >
+                {t("usage.takeover")}
+              </button>
+            </div>
           )}
+          {slError && <p className="set-hint" role="alert">{slError}</p>}
+        </Section>
+      </div>
+    </div>
+  );
 
-          {/* ---------- About ---------- */}
-          {tab === "about" && (
-            <>
-              <h2 className="settings-h2">{t("settings.about")}</h2>
+  const themes = (
+    <>
+      {props.lightActive && <p className="set-hint">{t("themes.darkOnly")}</p>}
+      <div className="theme-grid">
+        {THEMES.map((th) => {
+          const on = th.id === props.currentTheme;
+          return (
+            <button
+              key={th.id}
+              className={"theme-card plain" + (on ? " selected" : "")}
+              aria-label={th.name}
+              aria-pressed={on}
+              onClick={() => props.onSelectTheme(th)}
+            >
+              {/* 用主题自己的颜色画一小块终端，比三个色条更能看出选了之后的样子 */}
+              <span className="theme-sample" style={{ background: th.ui.base, color: th.terminal.foreground }}>
+                <span><b style={{ color: th.ui.accent }}>&gt;</b> pnpm test</span>
+                <span style={{ color: th.ui.dim }}>✓ 13 passed</span>
+                <span><b style={{ color: th.ui.accent }}>&gt;</b> <i style={{ background: th.terminal.cursor }} /></span>
+              </span>
+              <span className="theme-name">
+                {on && <BraceMark side="left" />}
+                {th.name}
+                {on && <BraceMark side="right" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-              <div className="about-card">
-                <img className="about-logo" src={logo} alt="" />
-                <div>
-                  <div className="about-name">Brace</div>
-                  <div className="about-tagline">{t("about.tagline")}</div>
-                  <div className="about-ver">v{appVersion}</div>
-                </div>
-              </div>
-
-              <div className="about-rows">
-                <div className="about-row">
-                  <span>{t("about.build")}</span>
-                  <span>Windows · x86_64 · v{appVersion}</span>
-                </div>
-                <div className="about-row">
-                  <span>{t("about.bundleId")}</span>
-                  <span>com.brace.dev</span>
-                </div>
-                <div className="about-row">
-                  <span>{t("about.license")}</span>
-                  <span>MIT</span>
-                </div>
-                <div className="about-row">
-                  <span>{t("about.source")}</span>
-                  <span
-                    className="about-link"
-                    onClick={() => openUrl(REPO_URL).catch(console.error)}
-                  >
-                    Albert0x/Brace
-                  </span>
-                </div>
-              </div>
-
-              <div className="settings-section-title">{t("debug.title")}</div>
-              <Row title={t("debug.enable")} desc={t("debug.enableDesc")}>
-                <Toggle
-                  on={props.debugInput}
-                  onChange={(v) => {
-                    props.onDebugInput(v);
-                    // 刚打开时文件还不存在，稍后再查一次才能显示出大小
-                    setTimeout(refreshLogInfo, 300);
-                  }}
-                />
-              </Row>
-              {props.debugInput && (
-                <p className="settings-hint">{t("debug.warning")}</p>
-              )}
-              {logInfo?.exists && (
-                <div className="debug-log-row">
-                  <span className="debug-log-path" title={logInfo.path}>
-                    {logInfo.path}
-                  </span>
-                  <span className="debug-log-size">
-                    {Math.max(1, Math.round(logInfo.size / 1024))} KB
-                  </span>
-                  <button
-                    className="about-btn"
-                    onClick={() =>
-                      revealItemInDir(logInfo.path).catch(console.error)
-                    }
-                  >
-                    {t("debug.reveal")}
-                  </button>
-                  <button
-                    className="about-btn"
-                    onClick={() =>
-                      invoke("clear_debug_log")
-                        .then(refreshLogInfo)
-                        .catch(console.error)
-                    }
-                  >
-                    {t("debug.clear")}
-                  </button>
-                </div>
-              )}
-
-              <div className="about-actions">
-                <button
-                  className="about-btn primary"
-                  disabled={checking}
-                  onClick={async () => {
-                    if (checking) return;
-                    setChecking(true);
-                    try {
-                      // updater 的 reqwest 不认 Windows 系统代理，国内开 clash 系统代理
-                    // 会连不上 github——先读系统代理传给 check()，让检查更新能走代理
-                    const proxy = await invoke<string | null>(
-                      "system_proxy",
-                    ).catch(() => null);
-                    const update = await check(proxy ? { proxy } : undefined);
-                      if (update) {
-                        setUpdateStatus({
-                          type: "confirm",
-                          message:
-                            t("update.found", { v: update.version }) +
-                            (update.body ? "\n\n" + update.body : ""),
-                          onConfirm: async () => {
-                            let total = 0;
-                            let done = 0;
-                            setUpdateStatus({
-                              type: "info",
-                              message: t("update.downloading", { p: 0 }),
-                            });
-                            try {
-                              await update.downloadAndInstall((e) => {
-                                if (e.event === "Started")
-                                  total = e.data.contentLength ?? 0;
-                                else if (e.event === "Progress") {
-                                  done += e.data.chunkLength;
-                                  const p =
-                                    total > 0
-                                      ? Math.round((done / total) * 100)
-                                      : 0;
-                                  setUpdateStatus({
-                                    type: "info",
-                                    message: t("update.downloading", { p }),
-                                  });
-                                }
-                              });
-                              await relaunch();
-                            } catch (err) {
-                              setUpdateStatus({
-                                type: "info",
-                                message: t("update.failed", { e: String(err) }),
-                              });
-                            }
-                          },
-                        });
-                      } else {
-                        setUpdateStatus({
-                          type: "info",
-                          message: t("update.latest", { v: appVersion }),
-                        });
-                      }
-                    } catch (e) {
-                      setUpdateStatus({
-                        type: "info",
-                        message: t("update.failed", { e: String(e) }),
-                      });
-                    } finally {
-                      setChecking(false);
-                    }
-                  }}
-                >
-                  {checking ? t("about.checking") : t("about.checkUpdate")}
-                </button>
-                <button
-                  className="about-btn"
-                  onClick={() => openUrl(REPO_URL).catch(console.error)}
-                >
-                  {t("about.viewGithub")}
-                </button>
-                <button
-                  className="about-btn"
-                  onClick={() => openUrl(`${REPO_URL}/issues`).catch(console.error)}
-                >
-                  {t("about.reportIssue")}
-                </button>
-                <button className="about-btn" onClick={props.onShowWelcome}>
-                  {t("about.showWelcome")}
-                </button>
-              </div>
-            </>
+      <div className="bg-block">
+        <div className="bg-preview" style={{ backgroundImage: props.bgImage ? `url(${props.bgImage})` : "none" }}>
+          <div style={{ opacity: props.bgImage ? props.overlay : 1 }} />
+          <code>&gt; git status</code>
+        </div>
+        <div>
+          <h2>{t("themes.background")}</h2>
+          <p>{t("themes.backgroundDesc")}</p>
+          <div className="set-btns">
+            <button onClick={() => fileRef.current?.click()}>{t("themes.pickImage")}</button>
+            {props.bgImage && <button onClick={props.onClearBg}>{t("themes.clear")}</button>}
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+          {props.bgError && <p role="alert">{props.bgError}</p>}
+          {props.bgImage && (
+            <label className="bg-slider">
+              <span>{t("themes.overlay")}</span>
+              <input
+                type="range"
+                min={0.2}
+                max={0.95}
+                step={0.05}
+                value={props.overlay}
+                onChange={(e) => props.onOverlay(Number(e.target.value))}
+              />
+              <output>{Math.round(props.overlay * 100)}%</output>
+            </label>
           )}
         </div>
       </div>
+    </>
+  );
+
+  const about = (
+    <div className="set-about">
+      <div className="about-head">
+        <img src={logo} alt="" />
+        <div>
+          <div className="about-name">Brace {appVersion}</div>
+          <p>{t("about.tagline")}</p>
+        </div>
+        <button className="rf-primary" disabled={checking} onClick={checkUpdate}>
+          {checking ? t("about.checking") : t("about.checkUpdate")}
+        </button>
+      </div>
+
+      <dl className="about-rows">
+        <dt>{t("about.build")}</dt>
+        <dd>Windows · x86_64</dd>
+        <dt>{t("about.license")}</dt>
+        <dd>MIT</dd>
+        <dt>{t("about.bundleId")}</dt>
+        <dd>com.brace.dev</dd>
+        <dt>{t("about.source")}</dt>
+        <dd>github.com/Albert0x/Brace</dd>
+      </dl>
+      <div className="set-btns">
+        <button onClick={() => openUrl(REPO_URL).catch(console.error)}>{t("about.viewGithub")}</button>
+        <button onClick={() => openUrl(`${REPO_URL}/issues`).catch(console.error)}>{t("about.reportIssue")}</button>
+        <button onClick={props.onShowWelcome}>{t("about.showWelcome")}</button>
+      </div>
+
+      <Section title={t("debug.title")}>
+        <Row title={t("debug.enable")} desc={t("debug.enableDesc")}>
+          <Toggle
+            label={t("debug.enable")}
+            on={props.debugInput}
+            onChange={(v) => {
+              props.onDebugInput(v);
+              // 刚打开时文件还不存在，稍后再查一次才能显示出大小
+              setTimeout(refreshLogInfo, 300);
+            }}
+          />
+        </Row>
+        <p className={"set-warn" + (props.debugInput ? " on" : "")}>
+          <Icon name="alert" size={16} />
+          <span>{t("debug.warning")}</span>
+        </p>
+        {logInfo?.exists && (
+          <div className="debug-log">
+            <span className="debug-log-path" title={logInfo.path}>
+              {/* 容器是 rtl（让省略号落在开头），路径本身要按 ltr 排，否则盘符和斜杠会错位 */}
+              <bdi>{logInfo.path}</bdi>
+            </span>
+            <span>{Math.max(1, Math.round(logInfo.size / 1024))} KB</span>
+            <button onClick={() => revealItemInDir(logInfo.path).catch(console.error)}>{t("debug.reveal")}</button>
+            <button onClick={() => invoke("clear_debug_log").then(refreshLogInfo).catch(console.error)}>
+              {t("debug.clear")}
+            </button>
+          </div>
+        )}
+      </Section>
     </div>
+  );
+
+  const title = t(TABS.find((x) => x.id === tab)!.key);
+
+  return (
+    <section className="side-page ctl" hidden={!visible}>
+      <div className="sidebar-head">
+        <span>{t("rail.settings")}</span>
+      </div>
+      <div className="hist-list">
+        {TABS.map((tb) => (
+          <button
+            key={tb.id}
+            className={"host-row set-nav" + (tab === tb.id ? " selected" : "")}
+            aria-pressed={tab === tb.id}
+            onClick={() => setTab(tb.id)}
+          >
+            <BraceMark side="left" />
+            <Icon name={tb.icon} size={16} className="host-icon" />
+            <span className="host-text">{t(tb.key)}</span>
+            <BraceMark side="right" />
+          </button>
+        ))}
+      </div>
+
+      {visible && main && createPortal(
+        // key 让换分类时滚动位置回到顶部
+        <section className="page ctl" aria-label={title} key={tab}>
+          <div className="page-body set-body">
+            <header>
+              <h1>{title}</h1>
+              <button className="sidebar-actions" title={t("settings.close")} aria-label={t("settings.close")} onClick={props.onClose}>
+                <Icon name="x" size={16} />
+              </button>
+            </header>
+            {tab === "general" ? general : tab === "themes" ? themes : about}
+          </div>
+        </section>,
+        main,
+      )}
+
+      {visible && updateStatus && (
+        <Dialog
+          title={updateStatus.title ?? t("update.title")}
+          icon={updateStatus.action ? "alert" : "download"}
+          role="alertdialog"
+          onClose={() => setUpdateStatus(null)}
+          actions={
+            <>
+              {updateStatus.type === "confirm" && (
+                <button onClick={() => setUpdateStatus(null)}>{t("update.cancel")}</button>
+              )}
+              <button
+                className="rf-primary"
+                data-autofocus
+                onClick={() => {
+                  const confirm = updateStatus.onConfirm;
+                  setUpdateStatus(null);
+                  confirm?.();
+                }}
+              >
+                {updateStatus.type === "confirm" ? (updateStatus.action ?? t("update.confirm")) : t("update.ok")}
+              </button>
+            </>
+          }
+        >
+          <p>{updateStatus.message}</p>
+        </Dialog>
+      )}
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { cancel, pick, transfer, type Progress, type Task } from "./remoteTasks";
+import { askConfirm } from "./confirm";
 
 export function useTransfer(id: string, target: string, dir: string, enabled: boolean, zh: boolean, refresh: () => Promise<void>) {
   const [progress, setProgress] = useState<Progress>();
@@ -41,11 +42,15 @@ export function useTransfer(id: string, target: string, dir: string, enabled: bo
     }
   }, [id, refresh, zh]);
 
-  const upload = useCallback((paths: string[]) => {
+  const upload = useCallback(async (paths: string[]) => {
     const tasks = paths.map(local => ({
       direction:"upload" as const,local,remote:(dir === "/" ? "" : dir)+"/"+local.split(/[\\/]/).pop(),
     }));
-    if (window.confirm((zh?"确认上传？文件夹将包含隐藏文件。":"Upload including hidden files?")+"\n"+target+"\n"+tasks.map(t=>t.local+" → "+t.remote).join("\n"))) void send(tasks);
+    if (await askConfirm({
+      title: zh ? `上传到 ${target}？` : `Upload to ${target}?`,
+      body: tasks.map(t=>t.local+" → "+t.remote).join("\n")+"\n\n"+(zh ? "文件夹会连同隐藏文件一起上传。" : "Folders are uploaded with their hidden files."),
+      action: zh ? "上传" : "Upload",
+    })) await send(tasks);
   }, [dir,send,target,zh]);
 
   useEffect(() => {
@@ -54,7 +59,7 @@ export function useTransfer(id: string, target: string, dir: string, enabled: bo
     const listener=getCurrentWebview().onDragDropEvent(({payload})=>{
       if (disposed || payload.type!=="drop") return;
       const el=document.elementFromPoint(payload.position.x/window.devicePixelRatio,payload.position.y/window.devicePixelRatio);
-      if (el?.closest(".rf")) upload(payload.paths);
+      if (el?.closest(".rf")) void upload(payload.paths);
     });
     return ()=>{disposed=true;void listener.then(unlisten=>unlisten()).catch(console.error);};
   },[enabled,upload]);
