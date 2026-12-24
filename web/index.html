@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brace — the terminal that watches your AI usage</title>
-<meta name="description" content="Brace is a lightweight Windows terminal that shows your Claude & Codex usage right in the status bar — context, 5-hour and weekly limits, live. Multi-shell tabs, a cwd-aware file tree, themes and wallpapers. Native Tauri + Rust.">
+<meta name="description" content="Brace is a lightweight Windows terminal that shows your Claude & Codex usage live in the status bar, with files, commits, SSH servers and PostgreSQL, MySQL and SQLite databases beside it.">
 <link rel="icon" href="icon.png">
 <style>
   :root {
@@ -68,8 +68,8 @@
   .feature-copy h2 { font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -0.02em; margin: 12px 0 0; text-wrap: balance; }
   .feature-copy p { color: var(--dim); margin: 14px 0 0; font-size: 15.5px; }
   .feature-list { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 11px; }
-  .feature-list li { display: flex; gap: 11px; font-size: 14.5px; color: var(--fg); }
-  .feature-list li::before { content: "→"; color: var(--cyan); font-family: var(--mono); flex-shrink: 0; }
+  .feature-list li { position: relative; padding-left: 25px; font-size: 14.5px; color: var(--fg); }
+  .feature-list li::before { content: "→"; color: var(--cyan); font-family: var(--mono); position: absolute; left: 0; }
   .feature-list b { color: var(--fg); font-weight: 600; }
   @media (max-width: 880px) { .feature, .feature.reverse { grid-template-columns: 1fr; gap: 26px; } .feature.reverse .feature-copy { order: 0; } }
   .sec-head { max-width: 54ch; margin: 0 auto; text-align: center; }
@@ -105,6 +105,7 @@
     <span class="nav-spacer"></span>
     <div class="nav-links">
       <a href="#usage" data-i18n="nav.usage">Usage</a>
+      <a href="#databases" data-i18n="nav.db">Databases</a>
       <a href="#features" data-i18n="nav.features">Features</a>
       <a href="docs.html" data-i18n="nav.docs">Docs</a>
       <a href="https://github.com/Albert0x/Brace" target="_blank" rel="noopener">GitHub</a>
@@ -122,19 +123,18 @@
     <div>
       <span class="eyebrow" data-i18n="hero.eyebrow">// a Windows terminal · Tauri + Rust</span>
       <h1 data-i18n="hero.h1">The terminal that <span class="grad">watches your tokens.</span></h1>
-      <p class="lede" data-i18n="hero.lede">Brace shows your <b>Claude &amp; Codex</b> usage right in the status bar — context window, 5-hour and weekly limits, live with reset countdowns. Plus multi-shell tabs, a cwd-aware file tree, themes and wallpapers.</p>
+      <p class="lede" data-i18n="hero.lede">Brace shows your <b>Claude &amp; Codex</b> usage right in the status bar, live. It also keeps your files, commits, SSH servers and <b>databases</b> one click from the prompt.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/Albert0x/Brace/releases/latest" target="_blank" rel="noopener" data-i18n="hero.download">↓ Download for Windows</a>
         <a class="btn btn-ghost" href="https://github.com/Albert0x/Brace" target="_blank" rel="noopener" data-i18n="hero.source">View source</a>
       </div>
       <div class="meta">
-        <span><b>v0.1.3</b> · x64</span>
         <span>Windows 10 / 11</span>
-        <span data-i18n="hero.meta.size">~3 MB · native</span>
+        <span data-i18n="hero.meta.size">~7 MB · native</span>
         <span>MIT</span>
       </div>
     </div>
-    <div class="shot"><img src="pic/home.png" alt="Brace terminal with file tree, tabs and a custom wallpaper" loading="eager"></div>
+    <div class="shot"><img src="pic/home.png" alt="Brace with the sidebar rail, file tree, a terminal and Claude usage in the status bar" loading="eager"></div>
   </div>
 </header>
 
@@ -155,19 +155,36 @@
   </div>
 </section>
 
-<section>
+<section id="databases">
   <div class="wrap feature reverse">
-    <div class="shot"><img src="pic/themes.png" alt="Brace theme picker with five built-in themes and wallpaper option" loading="lazy"></div>
+    <div class="shot"><img src="pic/database.png" alt="Brace showing rows of an orders table with filter, edit and delete buttons" loading="lazy"></div>
+    <div class="feature-copy">
+      <span class="eyebrow" data-i18n="db.eyebrow">// query, browse, edit</span>
+      <h2 data-i18n="db.h2">Your databases, next to your shell.</h2>
+      <p data-i18n="db.p">Connect to PostgreSQL, MySQL or a SQLite file, directly or through an SSH server. Write SQL, or just browse a table and edit its rows.</p>
+      <ul class="feature-list">
+        <li data-i18n="db.l1"><b>Read-only by default</b> — you turn writes on when you need them</li>
+        <li data-i18n="db.l2">Updates and deletes show the <b>row count first</b>, and roll back if it doesn't match</li>
+        <li data-i18n="db.l3"><b>Passwords are never saved</b>; production connections also ask for their name</li>
+        <li data-i18n="db.l4">Describe a query in a sentence and get SQL to review — only table and column names are sent</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap feature">
     <div class="feature-copy">
       <span class="eyebrow" data-i18n="themes.eyebrow">// make it yours</span>
-      <h2 data-i18n="themes.h2">Five themes, any wallpaper.</h2>
-      <p data-i18n="themes.p">Pick from HyperDark, Tokyo Night, Dracula, Nord or Gruvbox — or drop in any image as a frosted-glass background with an adjustable overlay. System / Light / Dark all follow along.</p>
+      <h2 data-i18n="themes.h2">Six themes, any wallpaper.</h2>
+      <p data-i18n="themes.p">Pick Brace Ink, HyperDark, Tokyo Night, Dracula, Nord or Gruvbox, or put any image behind the terminal with an adjustable overlay. Prefer light mode? That works too.</p>
       <ul class="feature-list">
-        <li data-i18n="themes.l1">Five hand-tuned themes, switchable instantly</li>
-        <li data-i18n="themes.l2">Any image as a <b>frosted-glass wallpaper</b></li>
+        <li data-i18n="themes.l1">Six hand-tuned themes, switchable instantly</li>
+        <li data-i18n="themes.l2">Any image as a <b>terminal wallpaper</b></li>
         <li data-i18n="themes.l3">English &amp; 中文 interface, one click to switch</li>
       </ul>
     </div>
+    <div class="shot"><img src="pic/themes.png" alt="Brace theme picker with six built-in themes and a background image option" loading="lazy"></div>
   </div>
 </section>
 
@@ -179,12 +196,15 @@
       <p data-i18n="feat.p">Everything a daily-driver terminal needs — and the small touches you didn't know you were missing.</p>
     </div>
     <div class="grid">
-      <div class="card"><div class="ic">⌗</div><h3 data-i18n="feat.c1.h">Multi-shell tabs</h3><p data-i18n="feat.c1.p">PowerShell, CMD and Git Bash side by side. New tabs inherit your current directory automatically.</p></div>
-      <div class="card"><div class="ic">↹</div><h3 data-i18n="feat.c2.h">Two-way file tree</h3><p data-i18n="feat.c2.p">The sidebar follows your terminal's <code>cd</code>; double-click a folder and the terminal cd's right back.</p></div>
-      <div class="card"><div class="ic">🔒</div><h3 data-i18n="feat.c3.h">Local &amp; private</h3><p data-i18n="feat.c3.p">Usage is read straight from local files. No telemetry, no accounts — your data never leaves the machine.</p></div>
-      <div class="card"><div class="ic">⟳</div><h3 data-i18n="feat.c4.h">Auto-updates</h3><p data-i18n="feat.c4.p">Signed one-click updates from GitHub Releases. Check, download, relaunch — done.</p></div>
-      <div class="card"><div class="ic">⚡</div><h3 data-i18n="feat.c5.h">Native &amp; light</h3><p data-i18n="feat.c5.p">Tauri + Rust with a real ConPTY backend and WebGL rendering. ~3 MB installer, instant launch.</p></div>
-      <div class="card"><div class="ic">⌕</div><h3 data-i18n="feat.c6.h">Search &amp; links</h3><p data-i18n="feat.c6.p">In-terminal search, clickable URLs, copy/paste with bracketed paste, and font zoom.</p></div>
+      <div class="card"><div class="ic">⌗</div><h3 data-i18n="feat.c1.h">Multi-shell tabs</h3><p data-i18n="feat.c1.p">PowerShell, CMD and Git Bash side by side. New tabs open in your current directory, and your tabs come back after a restart.</p></div>
+      <div class="card"><div class="ic">↹</div><h3 data-i18n="feat.c2.h">Two-way file tree</h3><p data-i18n="feat.c2.p">The sidebar follows your terminal's <code>cd</code>. Double-click a folder and the terminal follows back.</p></div>
+      <div class="card"><div class="ic">✦</div><h3 data-i18n="feat.c3.h">Draft a command</h3><p data-i18n="feat.c3.p">Press <code>Ctrl+Shift+K</code> and describe what you want. The command lands on the prompt; it never runs by itself.</p></div>
+      <div class="card"><div class="ic">⟲</div><h3 data-i18n="feat.c4.h">Command history</h3><p data-i18n="feat.c4.p">Search what you ran across all tabs. Commands that look like they contain a secret are never stored.</p></div>
+      <div class="card"><div class="ic">⇄</div><h3 data-i18n="feat.c5.h">SSH workspace</h3><p data-i18n="feat.c5.p">A remote terminal with the server's files beside it. Upload, download and edit over SFTP.</p></div>
+      <div class="card"><div class="ic">⑂</div><h3 data-i18n="feat.c6.h">Commit panel</h3><p data-i18n="feat.c6.p">Pick files, read the diff, commit and push without leaving the terminal.</p></div>
+      <div class="card"><div class="ic">⚿</div><h3 data-i18n="feat.c7.h">Profiles</h3><p data-i18n="feat.c7.p">Switch API endpoints and proxies per terminal. Secrets are encrypted with Windows DPAPI.</p></div>
+      <div class="card"><div class="ic">⌂</div><h3 data-i18n="feat.c8.h">Local &amp; private</h3><p data-i18n="feat.c8.p">No telemetry, no accounts. AI drafts go only to the endpoint you set up yourself.</p></div>
+      <div class="card"><div class="ic">⟳</div><h3 data-i18n="feat.c9.h">Native &amp; self-updating</h3><p data-i18n="feat.c9.p">Built with Tauri and Rust. Signed updates install from GitHub Releases in one click.</p></div>
     </div>
   </div>
 </section>
@@ -199,7 +219,7 @@
         <a class="btn btn-primary" href="https://github.com/Albert0x/Brace/releases/latest" target="_blank" rel="noopener" data-i18n="dl.download">↓ Download Brace</a>
         <a class="btn btn-ghost" href="https://github.com/Albert0x/Brace/releases" target="_blank" rel="noopener" data-i18n="dl.all">All releases</a>
       </div>
-      <div class="platform">Windows x64 · v0.1.3 · NSIS &amp; MSI installers</div>
+      <div class="platform" data-i18n="dl.platform">Windows 10 / 11 · x64 · free and open source</div>
       <p class="note" data-i18n="dl.note">First launch: Windows may flag it as an "unrecognized app" (the installer isn't code-signed yet) — click <b>More info → Run anyway</b>.</p>
     </div>
   </div>
@@ -226,8 +246,8 @@
       "nav.usage": "Usage", "nav.features": "Features", "nav.docs": "Docs", "nav.download": "Download",
       "hero.eyebrow": "// a Windows terminal · Tauri + Rust",
       "hero.h1": "The terminal that <span class=\"grad\">watches your tokens.</span>",
-      "hero.lede": "Brace shows your <b>Claude &amp; Codex</b> usage right in the status bar — context window, 5-hour and weekly limits, live with reset countdowns. Plus multi-shell tabs, a cwd-aware file tree, themes and wallpapers.",
-      "hero.download": "↓ Download for Windows", "hero.source": "View source", "hero.meta.size": "~3 MB · native",
+      "hero.lede": "Brace shows your <b>Claude &amp; Codex</b> usage right in the status bar, live. It also keeps your files, commits, SSH servers and <b>databases</b> one click from the prompt.",
+      "hero.download": "↓ Download for Windows", "hero.source": "View source", "hero.meta.size": "~7 MB · native",
       "usage.eyebrow": "// nobody else puts this in the status bar",
       "usage.h2": "See every token, before you hit the wall.",
       "usage.p": "Running Claude Code or Codex inside Brace? The status bar reads their usage and shows it live — no extra windows, no guessing when you'll get rate-limited.",
@@ -235,31 +255,46 @@
       "usage.l2": "<b>5-hour &amp; weekly limits</b> with reset countdowns",
       "usage.l3": "<b>Claude &amp; Codex</b>, auto-detected per tab — no setup for Codex",
       "usage.l4": "Claude's numbers come from the <b>official</b> statusLine feed; Codex from its session logs",
-      "themes.eyebrow": "// make it yours", "themes.h2": "Five themes, any wallpaper.",
-      "themes.p": "Pick from HyperDark, Tokyo Night, Dracula, Nord or Gruvbox — or drop in any image as a frosted-glass background with an adjustable overlay. System / Light / Dark all follow along.",
-      "themes.l1": "Five hand-tuned themes, switchable instantly",
-      "themes.l2": "Any image as a <b>frosted-glass wallpaper</b>",
+      "themes.eyebrow": "// make it yours", "themes.h2": "Six themes, any wallpaper.",
+      "themes.p": "Pick Brace Ink, HyperDark, Tokyo Night, Dracula, Nord or Gruvbox, or put any image behind the terminal with an adjustable overlay. Prefer light mode? That works too.",
+      "themes.l1": "Six hand-tuned themes, switchable instantly",
+      "themes.l2": "Any image as a <b>terminal wallpaper</b>",
       "themes.l3": "English &amp; 中文 interface, one click to switch",
       "feat.eyebrow": "// the essentials, done right", "feat.h2": "A terminal you'll actually keep open.",
       "feat.p": "Everything a daily-driver terminal needs — and the small touches you didn't know you were missing.",
-      "feat.c1.h": "Multi-shell tabs", "feat.c1.p": "PowerShell, CMD and Git Bash side by side. New tabs inherit your current directory automatically.",
-      "feat.c2.h": "Two-way file tree", "feat.c2.p": "The sidebar follows your terminal's <code>cd</code>; double-click a folder and the terminal cd's right back.",
-      "feat.c3.h": "Local &amp; private", "feat.c3.p": "Usage is read straight from local files. No telemetry, no accounts — your data never leaves the machine.",
-      "feat.c4.h": "Auto-updates", "feat.c4.p": "Signed one-click updates from GitHub Releases. Check, download, relaunch — done.",
-      "feat.c5.h": "Native &amp; light", "feat.c5.p": "Tauri + Rust with a real ConPTY backend and WebGL rendering. ~3 MB installer, instant launch.",
-      "feat.c6.h": "Search &amp; links", "feat.c6.p": "In-terminal search, clickable URLs, copy/paste with bracketed paste, and font zoom.",
+      "feat.c1.h": "Multi-shell tabs", "feat.c1.p": "PowerShell, CMD and Git Bash side by side. New tabs open in your current directory, and your tabs come back after a restart.",
+      "feat.c2.h": "Two-way file tree", "feat.c2.p": "The sidebar follows your terminal's <code>cd</code>. Double-click a folder and the terminal follows back.",
+      "feat.c3.h": "Draft a command", "feat.c3.p": "Press <code>Ctrl+Shift+K</code> and describe what you want. The command lands on the prompt; it never runs by itself.",
+      "feat.c4.h": "Command history", "feat.c4.p": "Search what you ran across all tabs. Commands that look like they contain a secret are never stored.",
+      "feat.c5.h": "SSH workspace", "feat.c5.p": "A remote terminal with the server's files beside it. Upload, download and edit over SFTP.",
+      "feat.c6.h": "Commit panel", "feat.c6.p": "Pick files, read the diff, commit and push without leaving the terminal.",
       "dl.eyebrow": "// get started", "dl.h2": "Grab it and go.",
       "dl.p": "Download the installer, run it, and you're in. From there Brace updates itself.",
       "dl.download": "↓ Download Brace", "dl.all": "All releases",
       "dl.note": "First launch: Windows may flag it as an \"unrecognized app\" (the installer isn't code-signed yet) — click <b>More info → Run anyway</b>.",
+      "nav.db": "Databases",
+      "db.eyebrow": "// query, browse, edit",
+      "db.h2": "Your databases, next to your shell.",
+      "db.p": "Connect to PostgreSQL, MySQL or a SQLite file, directly or through an SSH server. Write SQL, or just browse a table and edit its rows.",
+      "db.l1": "<b>Read-only by default</b> — you turn writes on when you need them",
+      "db.l2": "Updates and deletes show the <b>row count first</b>, and roll back if it doesn't match",
+      "db.l3": "<b>Passwords are never saved</b>; production connections also ask for their name",
+      "db.l4": "Describe a query in a sentence and get SQL to review — only table and column names are sent",
+      "feat.c7.h": "Profiles",
+      "feat.c7.p": "Switch API endpoints and proxies per terminal. Secrets are encrypted with Windows DPAPI.",
+      "feat.c8.h": "Local &amp; private",
+      "feat.c8.p": "No telemetry, no accounts. AI drafts go only to the endpoint you set up yourself.",
+      "feat.c9.h": "Native &amp; self-updating",
+      "feat.c9.p": "Built with Tauri and Rust. Signed updates install from GitHub Releases in one click.",
+      "dl.platform": "Windows 10 / 11 · x64 · free and open source",
       "foot.releases": "Releases", "foot.copy": "Built with Tauri, React &amp; Rust · MIT License · © 2026"
     },
     zh: {
       "nav.usage": "用量", "nav.features": "特性", "nav.docs": "文档", "nav.download": "下载",
       "hero.eyebrow": "// Windows 终端 · Tauri + Rust",
       "hero.h1": "看得见 <span class=\"grad\">token 的终端。</span>",
-      "hero.lede": "Brace 把 <b>Claude 和 Codex</b> 的用量直接显示在状态栏——上下文窗口、5 小时和周额度,实时带重置倒计时。外加多 Shell 标签、跟随 cd 的文件树、主题与壁纸。",
-      "hero.download": "↓ 下载 Windows 版", "hero.source": "查看源码", "hero.meta.size": "~3 MB · 原生",
+      "hero.lede": "Brace 把 <b>Claude 和 Codex</b> 的用量实时显示在状态栏。文件、提交、SSH 服务器和<b>数据库</b>也都在终端旁边，点一下就到。",
+      "hero.download": "↓ 下载 Windows 版", "hero.source": "查看源码", "hero.meta.size": "约 7 MB · 原生",
       "usage.eyebrow": "// 别家状态栏里没有的东西",
       "usage.h2": "每个 token 都看得见,别再撞墙。",
       "usage.p": "在 Brace 里跑 Claude Code 或 Codex?状态栏会读取它们的用量并实时显示——不用另开窗口,不用猜什么时候会被限流。",
@@ -267,23 +302,38 @@
       "usage.l2": "<b>5 小时 & 周额度</b>,带重置倒计时",
       "usage.l3": "<b>Claude & Codex</b> 按标签自动识别——Codex 零配置",
       "usage.l4": "Claude 的数据来自<b>官方</b> statusLine 通道,Codex 来自会话日志",
-      "themes.eyebrow": "// 打造你自己的", "themes.h2": "五款主题,任意壁纸。",
-      "themes.p": "从 HyperDark、Tokyo Night、Dracula、Nord、Gruvbox 里选——或把任意图片设成毛玻璃背景,遮罩浓度可调。跟随系统 / 浅色 / 深色都支持。",
-      "themes.l1": "五款精调主题,即时切换",
-      "themes.l2": "任意图片设为<b>毛玻璃壁纸</b>",
+      "themes.eyebrow": "// 打造你自己的", "themes.h2": "六款主题，任意壁纸。",
+      "themes.p": "Brace Ink、HyperDark、Tokyo Night、Dracula、Nord、Gruvbox 任选，也可以把任意图片放到终端背后，遮罩浓度可调。喜欢浅色模式也没问题。",
+      "themes.l1": "六款精调主题，即时切换",
+      "themes.l2": "任意图片设为<b>终端壁纸</b>",
       "themes.l3": "中英文界面,一键切换",
       "feat.eyebrow": "// 基本功,做扎实", "feat.h2": "一个你会一直开着的终端。",
       "feat.p": "日常终端该有的都有——还有些你没想到但用了就离不开的小细节。",
-      "feat.c1.h": "多 Shell 标签", "feat.c1.p": "PowerShell、CMD、Git Bash 并排。新标签自动继承当前目录。",
-      "feat.c2.h": "双向文件树", "feat.c2.p": "侧栏跟随终端的 <code>cd</code>;双击文件夹,终端也 cd 过去。",
-      "feat.c3.h": "本地 & 私密", "feat.c3.p": "用量直接读本地文件。无遥测、无账号——你的数据不出这台机器。",
-      "feat.c4.h": "自动更新", "feat.c4.p": "从 GitHub Releases 签名一键更新。检查、下载、重启,搞定。",
-      "feat.c5.h": "原生 & 轻量", "feat.c5.p": "Tauri + Rust,真 ConPTY 后端 + WebGL 渲染。~3 MB 安装包,秒开。",
-      "feat.c6.h": "搜索 & 链接", "feat.c6.p": "终端内搜索、可点链接、带 bracketed paste 的复制粘贴、字体缩放。",
+      "feat.c1.h": "多 Shell 标签", "feat.c1.p": "PowerShell、CMD、Git Bash 并排。新标签沿用当前目录，重开软件标签还在。",
+      "feat.c2.h": "双向文件树", "feat.c2.p": "侧栏跟随终端的 <code>cd</code>；双击文件夹，终端也跟着过去。",
+      "feat.c3.h": "AI 起草命令", "feat.c3.p": "按 <code>Ctrl+Shift+K</code> 说出想做的事，命令会放到提示符上，绝不自动执行。",
+      "feat.c4.h": "命令历史", "feat.c4.p": "跨标签搜索执行过的命令。看起来带密钥的命令一律不存。",
+      "feat.c5.h": "SSH 工作区", "feat.c5.p": "远程终端和服务器文件并排，通过 SFTP 上传、下载和编辑。",
+      "feat.c6.h": "提交面板", "feat.c6.p": "勾选文件、查看差异、提交并推送，不用离开终端。",
       "dl.eyebrow": "// 开始使用", "dl.h2": "下载即用。",
       "dl.p": "下载安装包,运行,就进来了。之后 Brace 会自己更新。",
       "dl.download": "↓ 下载 Brace", "dl.all": "全部版本",
       "dl.note": "首次安装:Windows 可能提示「无法识别的应用」(安装包尚未代码签名)——点 <b>更多信息 → 仍要运行</b>。",
+      "nav.db": "数据库",
+      "db.eyebrow": "// 查询、浏览、编辑",
+      "db.h2": "数据库就在终端旁边。",
+      "db.p": "直接连接 PostgreSQL、MySQL 和 SQLite 文件，也可以经过 SSH 服务器。可以写 SQL，也可以直接浏览表格、修改数据。",
+      "db.l1": "<b>默认只读</b>——需要写入时再打开",
+      "db.l2": "更新和删除<b>先告诉你影响几行</b>，对不上就回滚",
+      "db.l3": "<b>密码从不保存</b>；生产库写入前还要输入连接名",
+      "db.l4": "用一句话起草 SQL，由你检查后运行——只发送表名和列名",
+      "feat.c7.h": "配置组",
+      "feat.c7.p": "按终端切换 API 端点和代理，密钥用 Windows DPAPI 加密。",
+      "feat.c8.h": "本地 & 私密",
+      "feat.c8.p": "无遥测、无账号。AI 起草只会发往你自己配置的接口。",
+      "feat.c9.h": "原生 & 自动更新",
+      "feat.c9.p": "基于 Tauri 和 Rust。从 GitHub Releases 获取签名更新，一键安装。",
+      "dl.platform": "Windows 10 / 11 · x64 · 免费开源",
       "foot.releases": "版本", "foot.copy": "由 Tauri、React 和 Rust 构建 · MIT 许可证 · © 2026"
     }
   };

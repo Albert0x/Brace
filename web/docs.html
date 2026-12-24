@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brace — User Guide</title>
-<meta name="description" content="Brace user guide: tabs & shells, two-way file tree, Claude/Codex usage in the status bar, keyboard shortcuts, themes, settings and auto-updates.">
+<meta name="description" content="Brace user guide: tabs & shells, two-way file tree, Claude/Codex usage in the status bar, SSH, databases, AI drafting, profiles, keyboard shortcuts, themes, settings and auto-updates.">
 <link rel="icon" href="icon.png">
 <style>
   :root {
@@ -96,12 +96,11 @@
   </ul>
 
   <h2>Interface overview</h2>
-  <p>Three columns plus a status bar:</p>
   <ul>
-    <li><strong>Top bar</strong> — tabs, new-tab <code>＋</code> (with <code>▾</code> to pick a shell), search, settings <code>⚙</code>, window controls.</li>
-    <li><strong>Left</strong> — file tree, follows the active terminal's directory.</li>
-    <li><strong>Center</strong> — the terminal.</li>
-    <li><strong>Bottom status bar</strong> — AI usage on the left (when claude/codex runs), font size / terminal count / theme / encoding / OS on the right.</li>
+    <li><strong>Left rail</strong> — Files, History, Commit, SSH and Database switch the sidebar. Click the current one again to hide it. Profiles and Settings are at the bottom.</li>
+    <li><strong>Top bar</strong> — tabs, new-tab <code>＋</code> (with <code>▾</code> to pick a shell), search, AI draft, window controls.</li>
+    <li><strong>Center</strong> — the terminal, a remote workspace, or a database.</li>
+    <li><strong>Status bar</strong> — Git branch and AI usage on the left, font size, terminal count and encoding on the right.</li>
   </ul>
 
   <h2>Tabs &amp; shells</h2>
@@ -134,6 +133,45 @@
   <h3>Pasting images to Claude</h3>
   <p>Use <kbd>Alt+V</kbd>, <strong>not</strong> <kbd>Ctrl+V</kbd>. Ctrl+V is claimed by the terminal as "paste text" so the image never reaches claude; Alt+V is Claude Code's dedicated image-paste key on Windows.</p>
 
+  <h2>Commit panel</h2>
+  <ul>
+    <li>Open <strong>Commit</strong> in the left rail, tick files, and click a filename to read its diff.</li>
+    <li>Commit, or commit and push. If the push fails, Brace tells you the commit is still safe locally.</li>
+  </ul>
+
+  <h2>Command history</h2>
+  <ul>
+    <li><kbd>Ctrl+Shift+H</kbd> lists commands from PowerShell and Git Bash tabs. <kbd>Enter</kbd> puts one on the prompt without running it.</li>
+    <li>Commands that look like they contain a secret are never stored. History stays on this PC.</li>
+  </ul>
+
+  <h2>AI drafting</h2>
+  <ul>
+    <li>Set <code>OPENAI_API_KEY</code> and <code>OPENAI_MODEL</code> in a profile and turn that profile on. OpenAI-compatible endpoints work through <code>OPENAI_BASE_URL</code>.</li>
+    <li><kbd>Ctrl+Shift+K</kbd>: describe what you want, and the command lands on the prompt <strong>without running</strong>.</li>
+    <li>Only your sentence and the shell type are sent.</li>
+  </ul>
+
+  <h2>Profiles</h2>
+  <p>A profile is a set of environment variables for <strong>newly opened tabs</strong>, handy for switching API endpoints or proxies. Locked values are encrypted with Windows DPAPI.</p>
+
+  <h2>SSH servers</h2>
+  <ul>
+    <li>Click <strong>SSH</strong> in the left rail to save a server, then <strong>Open workspace</strong> for a remote terminal with its files beside it.</li>
+    <li>Check the server fingerprint on first connection. Passwords and key passphrases are not saved.</li>
+    <li><strong>Manage server</strong> shows metrics, permissions, archives, Docker, systemd and Nginx on Linux.</li>
+  </ul>
+
+  <h2 id="databases">Databases</h2>
+  <ul>
+    <li>Click <strong>Database</strong>, then <strong>＋</strong>, and choose PostgreSQL, MySQL or SQLite. You can connect through an SSH server.</li>
+    <li><kbd>Ctrl+Enter</kbd> runs the selection or the statement at the cursor. Results export to CSV.</li>
+    <li>Click a table to browse and filter its rows. Double-click a row to edit it. Tables without a primary key only accept new rows.</li>
+    <li>Connections start <strong>read-only</strong>. Updates and deletes show the number of rows before you confirm. <strong>Production</strong> connections also ask for the connection name.</li>
+    <li>Passwords are never saved. AI drafting sends table and column names only.</li>
+  </ul>
+  <p>More detail is in the <a href="https://github.com/Albert0x/Brace/blob/main/docs/USAGE.md" target="_blank" rel="noopener">full guide on GitHub</a>.</p>
+
   <h2>Keyboard shortcuts</h2>
   <table>
     <tr><th>Shortcut</th><th>Action</th></tr>
@@ -141,8 +179,10 @@
     <tr><td>Ctrl+W</td><td>Close current tab</td></tr>
     <tr><td>Ctrl+Tab / Ctrl+Shift+Tab</td><td>Next / previous tab</td></tr>
     <tr><td>Ctrl+F</td><td>Focus the search box</td></tr>
+    <tr><td>Ctrl+Shift+H</td><td>Command history</td></tr>
+    <tr><td>Ctrl+Shift+K</td><td>Draft a command with AI</td></tr>
     <tr><td>Ctrl+Shift+C</td><td>Copy selection</td></tr>
-    <tr><td>Ctrl+Shift+V</td><td>Paste (bracketed paste)</td></tr>
+    <tr><td>Ctrl+V / Ctrl+Shift+V</td><td>Paste (bracketed paste)</td></tr>
     <tr><td>Ctrl+= / Ctrl+-</td><td>Zoom font in / out</td></tr>
     <tr><td>Ctrl+0</td><td>Reset font to default</td></tr>
     <tr><td>Alt+V</td><td>(in claude) paste a clipboard image</td></tr>
@@ -151,14 +191,14 @@
 
   <h2>Themes &amp; backgrounds</h2>
   <ul>
-    <li><strong>Five themes</strong>: HyperDark, Tokyo Night, Dracula, Nord, Gruvbox — switch instantly.</li>
-    <li><strong>Background image</strong>: set any image as a frosted-glass background with an overlay slider.</li>
+    <li><strong>Six themes</strong>: Brace Ink (default), HyperDark, Tokyo Night, Dracula, Nord, Gruvbox — switch instantly.</li>
+    <li><strong>Background image</strong>: put any image behind the terminal, with an overlay slider.</li>
     <li><strong>Appearance</strong>: System / Light / Dark in Settings → General.</li>
   </ul>
 
   <h2>Settings</h2>
   <ul>
-    <li><strong>General</strong> — appearance, language (en/zh), UI zoom, hidden files, Git decorations, WebGL, cursor blink, Agent Usage.</li>
+    <li><strong>General</strong> — appearance, language (en/zh), UI zoom, hidden files, Git decorations, commit types, WebGL, cursor blink, scrollback, Agent Usage.</li>
     <li><strong>Themes</strong> — theme selection and background image.</li>
     <li><strong>About</strong> — version, check for updates, GitHub / issue links.</li>
   </ul>
@@ -185,12 +225,11 @@
   </ul>
 
   <h2>界面概览</h2>
-  <p>三栏 + 状态栏布局:</p>
   <ul>
-    <li><strong>顶栏</strong> — 标签、新建 <code>＋</code>(旁 <code>▾</code> 选 Shell)、搜索、设置 <code>⚙</code>、窗口控制。</li>
-    <li><strong>左侧</strong> — 文件树,跟随当前终端目录。</li>
-    <li><strong>中间</strong> — 终端。</li>
-    <li><strong>底部状态栏</strong> — 左边 AI 用量(跑 claude/codex 时),右边字体/终端数/主题/编码/系统。</li>
+    <li><strong>左侧功能栏</strong> — 文件、历史、提交、SSH、数据库用来切换侧栏，再点一次当前项可收起；底部是配置组和设置。</li>
+    <li><strong>顶栏</strong> — 标签、新建 <code>＋</code>（旁边 <code>▾</code> 选 Shell）、搜索、AI 起草、窗口控制。</li>
+    <li><strong>中间</strong> — 终端、远程工作区或数据库。</li>
+    <li><strong>底部状态栏</strong> — 左边是 Git 分支和 AI 用量，右边是字体大小、终端数和编码。</li>
   </ul>
 
   <h2>标签与 Shell</h2>
@@ -223,6 +262,45 @@
   <h3>给 Claude 粘贴图片</h3>
   <p>用 <kbd>Alt+V</kbd>,<strong>不是</strong> <kbd>Ctrl+V</kbd>。Ctrl+V 被终端占用当「粘贴文本」,图片传不到 claude;Alt+V 是 Claude Code 在 Windows 上专门的图片粘贴键。</p>
 
+  <h2>提交面板</h2>
+  <ul>
+    <li>点左侧功能栏的 <strong>提交</strong>，勾选文件，点文件名查看差异。</li>
+    <li>可以只提交，也可以提交并推送。推送失败时会说明提交已经保存在本地。</li>
+  </ul>
+
+  <h2>命令历史</h2>
+  <ul>
+    <li><kbd>Ctrl+Shift+H</kbd> 列出 PowerShell 和 Git Bash 标签里执行过的命令。按 <kbd>Enter</kbd> 只放到提示符上，不执行。</li>
+    <li>看起来带密钥的命令一律不存。历史只保存在本机。</li>
+  </ul>
+
+  <h2>AI 起草</h2>
+  <ul>
+    <li>在配置组里填 <code>OPENAI_API_KEY</code> 和 <code>OPENAI_MODEL</code> 并启用它。兼容 OpenAI 的接口用 <code>OPENAI_BASE_URL</code> 指定。</li>
+    <li><kbd>Ctrl+Shift+K</kbd>：说出想做的事，命令会放到提示符上，<strong>不会执行</strong>。</li>
+    <li>只发送你写的那句话和 Shell 类型。</li>
+  </ul>
+
+  <h2>配置组</h2>
+  <p>配置组是一组环境变量，对<strong>新开的标签</strong>生效，适合切换 API 端点或代理。标为密钥的值用 Windows DPAPI 加密。</p>
+
+  <h2>SSH 服务器</h2>
+  <ul>
+    <li>点左侧功能栏的 <strong>SSH</strong> 保存服务器，再点 <strong>打开工作区</strong>，远程终端和服务器文件会并排显示。</li>
+    <li>第一次连接请核对服务器指纹。密码和私钥口令都不保存。</li>
+    <li><strong>服务器管理</strong> 可在 Linux 上查看指标，管理权限、压缩包、Docker、systemd 和 Nginx。</li>
+  </ul>
+
+  <h2>数据库</h2>
+  <ul>
+    <li>点 <strong>数据库</strong>，再点 <strong>＋</strong>，选 PostgreSQL、MySQL 或 SQLite，也可以经过 SSH 服务器连接。</li>
+    <li><kbd>Ctrl+Enter</kbd> 运行选中部分或光标所在的语句，结果可导出 CSV。</li>
+    <li>点一张表即可浏览和筛选数据，双击一行编辑。没有主键的表只能新增。</li>
+    <li>连接默认<strong>只读</strong>。更新和删除会先显示影响的行数再让你确认；标为<strong>生产</strong>的连接还要输入连接名。</li>
+    <li>密码从不保存。AI 起草只发送表名和列名。</li>
+  </ul>
+  <p>更详细的说明见 <a href="https://github.com/Albert0x/Brace/blob/main/docs/USAGE.zh-CN.md" target="_blank" rel="noopener">GitHub 上的完整文档</a>。</p>
+
   <h2>快捷键</h2>
   <table>
     <tr><th>快捷键</th><th>作用</th></tr>
@@ -230,8 +308,10 @@
     <tr><td>Ctrl+W</td><td>关闭当前标签</td></tr>
     <tr><td>Ctrl+Tab / Ctrl+Shift+Tab</td><td>下一个 / 上一个标签</td></tr>
     <tr><td>Ctrl+F</td><td>聚焦搜索框</td></tr>
+    <tr><td>Ctrl+Shift+H</td><td>命令历史</td></tr>
+    <tr><td>Ctrl+Shift+K</td><td>AI 起草命令</td></tr>
     <tr><td>Ctrl+Shift+C</td><td>复制选中</td></tr>
-    <tr><td>Ctrl+Shift+V</td><td>粘贴(bracketed paste)</td></tr>
+    <tr><td>Ctrl+V / Ctrl+Shift+V</td><td>粘贴(bracketed paste)</td></tr>
     <tr><td>Ctrl+= / Ctrl+-</td><td>放大 / 缩小字体</td></tr>
     <tr><td>Ctrl+0</td><td>字体恢复默认</td></tr>
     <tr><td>Alt+V</td><td>(在 claude 里)粘贴剪贴板图片</td></tr>
@@ -240,14 +320,14 @@
 
   <h2>主题与背景</h2>
   <ul>
-    <li><strong>五款主题</strong>:HyperDark、Tokyo Night、Dracula、Nord、Gruvbox — 即时切换。</li>
-    <li><strong>背景图</strong>:设任意图片为毛玻璃背景,配遮罩浓度滑块。</li>
+    <li><strong>六款主题</strong>：Brace Ink（默认）、HyperDark、Tokyo Night、Dracula、Nord、Gruvbox — 即时切换。</li>
+    <li><strong>背景图</strong>：把任意图片放到终端背后，遮罩浓度可调。</li>
     <li><strong>外观</strong>:设置 → 常规 — 跟随系统 / 浅色 / 深色。</li>
   </ul>
 
   <h2>设置</h2>
   <ul>
-    <li><strong>常规</strong> — 外观、语言(中/英)、UI 缩放、隐藏文件、Git 装饰、WebGL、光标闪烁、Agent Usage。</li>
+    <li><strong>常规</strong> — 外观、语言(中/英)、UI 缩放、隐藏文件、Git 装饰、提交类型、WebGL、光标闪烁、回滚行数、Agent Usage。</li>
     <li><strong>主题</strong> — 主题选择、背景图。</li>
     <li><strong>关于</strong> — 版本、检查更新、GitHub / 反馈链接。</li>
   </ul>
