@@ -1,0 +1,180 @@
+/* 数据库：连接页、查询、表结构。和远程界面一样用紫色，字符串保留主题的强调色好区分 */
+:root { --db-string: var(--ht-accent); }
+.db-ws, .db-tree, .modal:has(.db-write, .db-queries, .db-cell) { --ctl: var(--ht-remote); --ht-accent: var(--ht-remote); }
+.db-violet { flex: none; color: var(--ht-remote); }
+
+/* ---------- 连接页 ---------- */
+.db-seg button { flex: 1; min-height: 34px; }
+.db-form .ssh-form p { margin: 8px 0 0; }
+.db-options { margin-top: 20px; border-bottom: 1px solid var(--ht-border); }
+.db-ssh { width: 100%; margin-bottom: 12px; font-family: inherit; }
+.ssh-scroll > .db-note { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--ht-border); border-radius: var(--radius-md); font-size: 13px; white-space: pre-wrap; user-select: text; }
+.ssh-scroll > .db-note.ok { border-color: var(--ht-remote); color: var(--ht-fg); }
+.ssh-scroll > .db-note.bad { border-color: var(--ht-danger); color: var(--ht-danger); }
+
+/* ---------- 表列表 ---------- */
+.db-tree { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 13px; }
+.db-card { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding: 7px 12px; border: 1px solid var(--ht-border); border-radius: 7px; background: var(--ht-hover); color: var(--ht-fg); font: inherit; text-align: left; cursor: pointer; }
+.db-card > .icon { flex: none; color: var(--ht-remote); }
+.db-card strong { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.db-card .host-text > span { font-size: 12px; color: var(--ht-dim); }
+.db-list { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 10px; }
+.db-list .tree-item { position: relative; box-sizing: border-box; width: 100%; min-height: 30px; padding: 0 14px 0 26px; border: 0; background: transparent; color: var(--ht-fg); font: inherit; text-align: left; }
+.db-list .tree-item:hover { background: var(--ht-hover); }
+.db-list .tree-item > .icon { flex: none; color: var(--ht-dim); }
+.db-list .tree-item.selected { background: var(--ht-hover); }
+.db-list .tree-item.selected > .icon { color: var(--ht-remote); }
+.db-list .tree-item.selected .brace-mark { position: absolute; margin: 0; }
+.db-list .tree-item.selected .brace-mark.left { left: 6px; }
+.db-list .tree-item.selected .brace-mark.right { right: 3px; }
+.db-list .tree-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-count { flex: none; font-size: 12px; color: var(--ht-dim); font-variant-numeric: tabular-nums; }
+.db-more { flex: none; margin: 0; padding: 8px 16px; font-size: 12px; color: var(--ht-dim); }
+
+/* ---------- 查询 ---------- */
+.db-ws { position: relative; height: 100%; min-height: 0; flex-direction: column; background: var(--ht-base); color: var(--ht-fg); font-size: 13px; }
+.db-query, .db-table { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.db-query[hidden] { display: none; }
+.db-login { z-index: 6; }
+.db-login [role=alert] { white-space: pre-wrap; }
+.db-ws .ws-bar > button { display: inline-flex; align-items: center; gap: 7px; }
+.db-ws .ws-bar .rf-primary .kbd { border-color: transparent; background: color-mix(in srgb, var(--ht-base) 18%, transparent); color: inherit; }
+.db-ws .ws-bar .rf-primary:disabled .kbd { background: var(--ht-hover); }
+.db-mode { flex: none; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--ht-dim); background: var(--ht-active); }
+.db-mode.on { color: var(--ht-warn); background: color-mix(in srgb, var(--ht-warn) 16%, transparent); }
+.db-ws .ws-bar .toggle.on { background: var(--ht-warn); }
+.db-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ht-dim); }
+.db-hint.grow { flex: 1; }
+.db-path { flex: 0 1 auto; user-select: text; }
+.db-ai { flex: none; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--ht-border); background: var(--ht-panel); }
+.db-ai > .icon { flex: none; color: var(--ht-remote); }
+.db-ai input { flex: 1 1 200px; min-width: 170px; height: 34px; border: 0; background: transparent; color: var(--ht-fg); font: inherit; outline: none; }
+.db-ai:focus-within { box-shadow: inset 0 -1px var(--ht-remote); }
+.db-ai input::placeholder { color: var(--ht-dim); }
+.db-ai-note { flex: none; margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--ht-border); font-size: 12px; line-height: 1.6; color: var(--ht-dim); white-space: pre-wrap; user-select: text; }
+
+/* 高亮层和输入层必须逐像素重合，字体相关的属性只在这里写一次 */
+.sql-editor { flex: none; height: 38%; min-height: 110px; max-height: 75%; display: flex; align-items: flex-start; overflow: auto; resize: vertical; padding: 12px 0; box-sizing: border-box; }
+.sql-lines { flex: none; position: sticky; left: 0; z-index: 1; min-width: 52px; min-height: 100%; box-sizing: border-box; padding-right: 18px; background: var(--ht-base); font: 14px/24px var(--mono); text-align: right; white-space: pre; color: var(--ht-dim); user-select: none; }
+.sql-body { position: relative; flex: 1 0 auto; min-width: calc(100% - 52px); min-height: 100%; }
+.sql-code { box-sizing: border-box; margin: 0; padding: 0 16px 0 0; border: 0; font: 14px/24px var(--mono); letter-spacing: 0; tab-size: 4; white-space: pre; }
+textarea.sql-code { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; resize: none; background: transparent; color: transparent; caret-color: var(--ht-fg); outline: none; }
+textarea.sql-code::placeholder { color: var(--ht-dim); font-family: inherit; }
+textarea.sql-code::selection { background: color-mix(in srgb, var(--ht-remote) 32%, transparent); }
+.sql-code .keyword { color: var(--ht-remote); }
+.sql-code .string { color: var(--db-string); }
+.sql-code .number { color: var(--ht-warn); }
+.sql-code .comment { color: var(--ht-dim); }
+
+.db-result-bar { flex: none; min-height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-block: 1px solid var(--ht-border); }
+.db-result-bar > span[role=status] { color: var(--ht-dim); white-space: nowrap; }
+.db-result-bar strong { font-weight: 600; }
+.ctl .db-result-bar button.ghost { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-color: transparent; color: var(--ht-dim); }
+.db-blank { flex: 1; display: grid; place-items: center; padding: 20px; color: var(--ht-dim); }
+.db-error, .db-ddl { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 14px 16px; font: 13px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.db-error { color: var(--ht-danger); }
+
+.db-grid { flex: 1; min-height: 0; overflow: auto; outline: none; }
+.db-grid:focus-visible { box-shadow: inset 0 0 0 1px var(--ht-remote); }
+.db-grid table { border-collapse: separate; border-spacing: 0; font: 13px var(--mono); }
+.db-grid :is(th, td) { height: 32px; box-sizing: border-box; max-width: 420px; padding: 0 16px; border-bottom: 1px solid var(--ht-border); overflow: hidden; text-overflow: ellipsis; white-space: pre; text-align: left; }
+.db-grid th { position: sticky; top: 0; z-index: 1; background: var(--ht-base); font-weight: 600; font-size: 12px; color: var(--ht-dim); }
+.db-grid td { user-select: text; }
+.db-grid .num { text-align: right; font-variant-numeric: tabular-nums; }
+.db-grid .n { position: sticky; left: 0; min-width: 52px; padding: 0 12px 0 16px; background: var(--ht-base); text-align: right; font-size: 12px; color: var(--ht-dim); user-select: none; }
+.db-grid th.n { z-index: 2; }
+.db-grid .null { color: var(--ht-dim); font-style: italic; }
+.db-grid tbody tr:hover td { background: var(--ht-hover); }
+.db-grid tbody tr:hover td.n { background: var(--ht-base); }
+.db-grid > p { padding: 16px; color: var(--ht-dim); }
+.db-grid > button { position: sticky; left: 16px; margin: 12px 16px; }
+.db-cell { margin: 0; max-height: 50vh; overflow: auto; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- 表 ---------- */
+.db-table h1.mono { font-family: var(--mono); }
+.db-tabs { display: flex; gap: 4px; margin-left: 8px; }
+.db-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 4px; border: 0; background: transparent; color: var(--ht-dim); font: inherit; white-space: nowrap; cursor: pointer; }
+.db-tabs .brace-mark { visibility: hidden; color: var(--ht-remote); }
+.db-tabs button[aria-pressed=true] { color: var(--ht-fg); }
+.db-tabs button[aria-pressed=true] .brace-mark { visibility: visible; }
+.db-schema { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px; }
+.db-schema h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.db-schema h2 small { font-weight: 400; color: var(--ht-dim); }
+.db-schema p { color: var(--ht-dim); }
+.db-sheet { margin-bottom: 24px; overflow-x: auto; border: 1px solid var(--ht-border); border-radius: 8px; }
+.db-sheet table { width: 100%; border-collapse: collapse; user-select: text; }
+.db-sheet :is(th, td) { height: 36px; padding: 6px 14px; box-sizing: border-box; text-align: left; font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+.db-sheet thead th { font: 600 12px/1.5 inherit; font-family: inherit; color: var(--ht-dim); white-space: nowrap; }
+.db-sheet tbody tr > * { border-top: 1px solid var(--ht-border); }
+.db-sheet td.text { font-family: inherit; }
+.db-sheet .mono { font-family: var(--mono); }
+.db-chip { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--ht-active); color: var(--ht-dim); font: 12px/18px system-ui, sans-serif; white-space: nowrap; }
+.db-chip.key { background: color-mix(in srgb, var(--ht-remote) 14%, transparent); color: var(--ht-remote); }
+.db-dash { color: var(--ht-dim); }
+.db-ref { white-space: nowrap; }
+
+/* ---------- 数据页 ---------- */
+.db-rows-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--ht-border); }
+.db-filter { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.db-filter .fi { max-width: 150px; font-family: inherit; }
+.db-row-actions { flex: 1; display: flex; justify-content: flex-end; gap: 8px; }
+.db-row-actions > button { display: inline-flex; align-items: center; gap: 6px; }
+.db-rows-error { flex: none; max-height: 30%; overflow: auto; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--ht-border); color: var(--ht-danger); font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.db-pager { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 16px; border-top: 1px solid var(--ht-border); font-size: 12px; color: var(--ht-dim); }
+/* 别给百分比宽度：自动布局的表格会为了凑比例把整张表撑开 */
+.db-grid .pick { padding: 0 6px; }
+.db-grid .pick input { display: block; accent-color: var(--ht-remote); }
+.db-grid tbody tr.picked td { background: color-mix(in srgb, var(--ht-remote) 14%, var(--ht-base)); }
+.dialog:has(.db-row-edit) { width: min(680px, calc(100vw - 48px)); }
+.modal:has(.db-row-edit) { --ctl: var(--ht-remote); --ht-accent: var(--ht-remote); }
+.db-row-edit { display: flex; flex-direction: column; gap: 10px; }
+.db-row-field { display: grid; grid-template-columns: minmax(110px, 180px) 1fr 52px; gap: 12px; align-items: start; }
+.db-row-name { min-width: 0; padding-top: 2px; font-size: 13px; }
+.db-row-name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-row-name small { font-size: 11px; color: var(--ht-dim); }
+.db-row-field .fi:disabled { opacity: .55; }
+.db-row-field textarea { resize: vertical; line-height: 1.5; }
+.db-row-field .db-null { min-height: 34px; padding: 0; font-size: 11px; color: var(--ht-dim); }
+.db-row-field .db-null[aria-pressed=true] { border-color: var(--ht-remote); color: var(--ht-remote); }
+
+/* ---------- 新建 ---------- */
+.db-new { position: relative; display: flex; }
+.db-new .menu { top: 100%; right: 0; min-width: 170px; }
+.dialog:has(.db-create) { width: 560px; }
+.dialog:has(.db-create-cols) { width: min(860px, calc(100vw - 48px)); }
+.modal:has(.db-create) { --ctl: var(--ht-remote); --ht-accent: var(--ht-remote); }
+.db-create { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.db-create > button { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.db-create label { flex: 1; min-width: 0; font-size: 12px; color: var(--ht-dim); }
+.db-create label .fi { margin-top: 6px; }
+.db-create p { margin: 0; }
+.db-create-head { display: flex; gap: 14px; }
+.db-create-cols { max-height: 34vh; overflow: auto; }
+.db-create-cols table { width: 100%; border-collapse: collapse; }
+.db-create-cols :is(th, td) { padding: 3px 8px 3px 0; text-align: left; }
+.db-create-cols th { position: sticky; top: 0; z-index: 1; background: var(--ht-elevated); font-size: 12px; font-weight: 600; color: var(--ht-dim); white-space: nowrap; }
+.db-create-cols .tick { width: 1%; text-align: center; white-space: nowrap; }
+.db-create-cols .tick input { accent-color: var(--ht-remote); }
+.db-create-sql { margin: 0; max-height: 24vh; overflow: auto; padding: 12px 16px; border-radius: 7px; background: var(--ht-base); font: 13px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.db-create-hint { flex: 1; font-size: 12px; color: var(--ht-dim); }
+.db-changed { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--ht-border); background: color-mix(in srgb, var(--ht-warn) 12%, transparent); }
+.db-changed > .icon { flex: none; color: var(--ht-warn); }
+.db-changed > span { flex: 1; }
+.db-hint.warn { color: var(--ht-warn); }
+
+/* ---------- 弹窗 ---------- */
+.dialog:has(.db-write, .db-queries, .db-cell) { width: 560px; }
+.db-write { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.db-write > .env-chip { align-self: flex-start; }
+.db-write p.warn { color: var(--ht-warn); }
+.db-write pre { margin: 0; max-height: 34vh; overflow: auto; padding: 14px 16px; border-radius: 7px; background: var(--ht-base); font: 13px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.db-write label { font-size: 12px; color: var(--ht-dim); }
+.db-write label .fi { margin-top: 6px; }
+.db-query-new { display: flex; gap: 8px; margin-bottom: 8px; }
+.db-query-new .fi { flex: 1; font-family: inherit; }
+.db-queries > p { font-size: 12px; margin-bottom: 8px; }
+.db-query-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--ht-border); }
+.db-query-row > .plain { flex: 1; min-width: 0; padding: 9px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--ht-fg); font: inherit; text-align: left; cursor: pointer; }
+.db-query-row > .plain > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-query-row strong { font-weight: 600; }
+.db-query-row span { font: 12px/1.6 var(--mono); color: var(--ht-dim); }

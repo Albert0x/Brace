@@ -23,13 +23,13 @@ export function useSshSessions() {
   const [clientPath, setClientPath] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
-    invoke<{ sessions: SshSession[] }>("load_ssh_sessions")
+    return invoke<{ sessions: SshSession[] }>("load_ssh_sessions")
       .then((s) => setSessions(Array.isArray(s.sessions) ? s.sessions : []))
       .catch(() => {});
   }, []);
 
   useEffect(() => {
-    refresh();
+    void refresh();
     invoke<string | null>("ssh_client_path")
       .then(setClientPath)
       .catch(() => setClientPath(null));

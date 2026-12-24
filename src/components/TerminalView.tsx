@@ -5,10 +5,12 @@ import { SearchAddon } from "@xterm/addon-search";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { HISTORY_CHANGED } from "./historyView";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useT } from "../i18n";
 import { altClickArrows, type Grid } from "./altClickMove";
 import "@xterm/xterm/css/xterm.css";
+import { Menu, MenuItem, MenuSep } from "./Overlay";
 
 export interface TerminalProps {
   remoteId?: string;
@@ -122,13 +124,6 @@ export default function TerminalView({
   };
 
   useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [menu]);
-
-  useEffect(() => {
     if (!containerRef.current) return;
     let disposed = false;
 
@@ -217,7 +212,9 @@ export default function TerminalView({
         sessionId,
         payload: data,
         cwd: lastCwdRef.current,
-      }).catch(console.error);
+      })
+        .then(() => window.dispatchEvent(new Event(HISTORY_CHANGED)))
+        .catch(console.error);
       return true;
     });
 
@@ -507,27 +504,17 @@ export default function TerminalView({
     >
       <div ref={containerRef} className="terminal-host" />
       {menu && (
-        <div
-          className="ctx-menu"
-          style={{ left: menu.x, top: menu.y }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="ctx-item" onClick={() => { copySelection(); setMenu(null); }}>
-            <span>{t("ctx.copy")}</span>
-            <span className="ctx-key">Ctrl+Shift+C</span>
-          </div>
-          <div className="ctx-item" onClick={() => { paste(); setMenu(null); }}>
-            <span>{t("ctx.paste")}</span>
-            <span className="ctx-key">Ctrl+Shift+V</span>
-          </div>
-          <div className="ctx-sep" />
-          <div className="ctx-item" onClick={() => { termRef.current?.selectAll(); setMenu(null); }}>
-            <span>{t("ctx.selectAll")}</span>
-          </div>
-          <div className="ctx-item" onClick={() => { termRef.current?.clear(); setMenu(null); }}>
-            <span>{t("ctx.clear")}</span>
-          </div>
-        </div>
+        <Menu label={t("ctx.menu")} at={menu} onClose={() => setMenu(null)}>
+          <MenuItem icon="copy" keys="Ctrl+Shift+C" onSelect={() => { copySelection(); setMenu(null); }}>
+            {t("ctx.copy")}
+          </MenuItem>
+          <MenuItem icon="clipboard" keys="Ctrl+Shift+V" onSelect={() => { paste(); setMenu(null); }}>
+            {t("ctx.paste")}
+          </MenuItem>
+          <MenuSep />
+          <MenuItem onSelect={() => { termRef.current?.selectAll(); setMenu(null); }}>{t("ctx.selectAll")}</MenuItem>
+          <MenuItem onSelect={() => { termRef.current?.clear(); setMenu(null); }}>{t("ctx.clear")}</MenuItem>
+        </Menu>
       )}
     </div>
   );

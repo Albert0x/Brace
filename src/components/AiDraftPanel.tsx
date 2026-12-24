@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useT } from "../i18n";
 import { destinationHost, draftShell, type Draft } from "./aiDraft";
 import Icon, { Kbd } from "./Icon";
+import { Modal } from "./Overlay";
 
 interface Props {
   shellType: string | undefined;
@@ -65,119 +66,110 @@ export default function AiDraftPanel({ shellType, onInsert, onClose, onSetup }: 
     else setNotice(t("history.copiedMultiline"));
   };
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-    }
-  };
-
   return (
-    <div className="git-overlay" onClick={onClose}>
-      <div className="git-panel hist-panel ai-panel" onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
-        <div className="git-head">
-          <span className="git-title ai-title">
-            <Icon name="sparkles" size={16} />
-            {t("ai.title")}
-          </span>
-          <button className="git-x" onClick={onClose} title={t("git.close")}>
-            <Icon name="x" size={16} />
+    <Modal label={t("ai.title")} className="ai-panel" onClose={onClose}>
+      <header className="ai-head">
+        <Icon name="sparkles" size={17} />
+        <h2>{t("ai.title")}</h2>
+        <button className="sidebar-actions" onClick={onClose} title={t("git.close")} aria-label={t("git.close")}>
+          <Icon name="x" size={16} />
+        </button>
+      </header>
+
+      <div className="ai-body">
+        <label className="ai-label" htmlFor="ai-prompt">{t("ai.describe")}</label>
+        <div className="ai-ask">
+          <input
+            ref={inputRef}
+            id="ai-prompt"
+            className="fi ai-input"
+            value={prompt}
+            maxLength={2000}
+            disabled={setupError}
+            placeholder={t("ai.placeholder")}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                ask();
+              }
+            }}
+          />
+          <button
+            className="rf-primary"
+            disabled={!dest || busy || !prompt.trim()}
+            onClick={ask}
+          >
+            {busy ? t("ai.asking") : t("ai.ask")}
           </button>
         </div>
 
-        <div className="ai-body">
-          <label className="ai-label">{t("ai.describe")}</label>
-          <div className="ai-ask">
-            <input
-              ref={inputRef}
-              className="ai-input"
-              value={prompt}
-              maxLength={2000}
-              disabled={setupError}
-              placeholder={t("ai.placeholder")}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  ask();
-                }
-              }}
-            />
-            <button
-              className={"git-btn" + (prompt.trim() && dest ? " primary" : "")}
-              disabled={!dest || busy || !prompt.trim()}
-              onClick={ask}
-            >
-              {busy ? t("ai.asking") : t("ai.ask")}
+        {setupError ? (
+          <div className="ai-setup">
+            <Icon name="key" size={16} className="ai-setup-icon" />
+            <div className="ai-setup-text">
+              <div className="ai-setup-title">{t("ai.setupTitle")}</div>
+              <div>{t("ai.setup")}</div>
+            </div>
+            <button onClick={onSetup}>
+              {t("ai.openProfiles")}
             </button>
           </div>
-
-          {setupError ? (
-            <div className="ai-setup">
-              <Icon name="key" size={16} className="ai-setup-icon" />
-              <div className="ai-setup-text">
-                <div className="ai-setup-title">{t("ai.setupTitle")}</div>
-                <div>{t("ai.setup")}</div>
-              </div>
-              <button className="git-btn" onClick={onSetup}>
-                {t("ai.openProfiles")}
-              </button>
+        ) : (
+          dest && (
+            <div className="ai-dest" title={dest[0]}>
+              {t("ai.destination", { model: dest[1], host: destinationHost(dest[0]) })}
             </div>
-          ) : (
-            dest && (
-              <div className="ai-dest" title={dest[0]}>
-                {t("ai.destination", { model: dest[1], host: destinationHost(dest[0]) })}
-              </div>
-            )
-          )}
-          {error && <div className="ai-msg ai-error">{error}</div>}
-          {notice && <div className="ai-msg">{notice}</div>}
+          )
+        )}
+        {error && <div className="ai-msg" role="alert">{error}</div>}
+        {notice && <div className="ai-msg">{notice}</div>}
 
-          {draft && (
-            <div className="ai-result">
-              <label className="ai-label">{t("ai.result")}</label>
-              {draft.command ? (
-                <>
-                  {draft.risky && (
-                    <div className="ai-risky">
-                      <Icon name="alert" size={14} />
-                      <span>{t("ai.risky")}</span>
-                    </div>
-                  )}
-                  <textarea
-                    ref={cmdRef}
-                    className={"ai-cmd" + (draft.risky ? " risky" : "")}
-                    value={command}
-                    spellCheck={false}
-                    rows={Math.min(6, command.split("\n").length + 1)}
-                    onChange={(e) => setCommand(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        insert();
-                      }
-                    }}
-                  />
-                </>
-              ) : (
-                <div className="git-empty">{t("ai.noCommand")}</div>
-              )}
-              {draft.explanation && <div className="ai-explain">{draft.explanation}</div>}
-            </div>
-          )}
-        </div>
-
-        <div className="hist-foot ai-foot">
-          <span className="ai-keys">
-            <Kbd keys="Enter" /> {t("ai.hintDraft")}
-            <Kbd keys="Enter" /> {t("ai.hintInsert")}
-            <Kbd keys="Esc" /> {t("ai.hintClose")}
-          </span>
-          <button className="git-btn primary" disabled={!command.trim()} onClick={insert}>
-            {t("ai.insert")}
-          </button>
-        </div>
+        {draft && (
+          <div className="ai-result">
+            <label className="ai-label" htmlFor="ai-command">{t("ai.result")}</label>
+            {draft.command ? (
+              <>
+                {draft.risky && (
+                  <div className="ai-risky">
+                    <Icon name="alert" size={14} />
+                    <span>{t("ai.risky")}</span>
+                  </div>
+                )}
+                <textarea
+                  ref={cmdRef}
+                  id="ai-command"
+                  className={"fi ai-cmd" + (draft.risky ? " risky" : "")}
+                  value={command}
+                  spellCheck={false}
+                  rows={Math.min(6, command.split("\n").length + 1)}
+                  onChange={(e) => setCommand(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      insert();
+                    }
+                  }}
+                />
+              </>
+            ) : (
+              <div className="git-empty">{t("ai.noCommand")}</div>
+            )}
+            {draft.explanation && <div className="ai-explain">{draft.explanation}</div>}
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="ai-foot">
+        <span className="ai-keys">
+          <Kbd keys="Enter" /> {t("ai.hintDraft")}
+          <Kbd keys="Enter" /> {t("ai.hintInsert")}
+          <Kbd keys="Esc" /> {t("ai.hintClose")}
+        </span>
+        <button className="rf-primary" disabled={!command.trim()} onClick={insert}>
+          {t("ai.insert")}
+        </button>
+      </div>
+    </Modal>
   );
 }

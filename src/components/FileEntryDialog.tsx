@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
+import { Dialog } from "./Overlay";
+import type { IconName } from "./Icon";
 
 export type EntryAction = "newFile" | "newFolder" | "rename" | "delete";
 
@@ -8,6 +10,13 @@ const TITLE: Record<EntryAction, string> = {
   newFolder: "tree.newFolder",
   rename: "tree.rename",
   delete: "tree.delete",
+};
+
+const ICON: Record<EntryAction, IconName> = {
+  newFile: "file",
+  newFolder: "folderPlus",
+  rename: "pencil",
+  delete: "trash",
 };
 
 // 新建 / 重命名 / 删除用的小对话框。删除是确认型（没有输入框），其余是输入型。
@@ -49,46 +58,43 @@ export default function FileEntryDialog({
   };
 
   return (
-    <div className="entry-dialog-overlay" onClick={onCancel}>
-      <div className="entry-dialog" onClick={(e) => e.stopPropagation()}>
-        <div className="entry-dialog-title">{t(TITLE[action])}</div>
-
-        {isDelete ? (
-          <div className="entry-dialog-msg">
-            {t("tree.deleteConfirm", { name: target })}
-            <div className="entry-dialog-sub">{t("tree.deleteToTrash")}</div>
-          </div>
-        ) : (
-          <input
-            ref={inputRef}
-            className="entry-dialog-input"
-            value={name}
-            spellCheck={false}
-            autoComplete="off"
-            placeholder={t("tree.namePlaceholder")}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") submit();
-              else if (e.key === "Escape") onCancel();
-            }}
-          />
-        )}
-
-        {error && <div className="entry-dialog-error">{error}</div>}
-
-        <div className="entry-dialog-actions">
-          <button className="entry-dialog-btn" onClick={onCancel}>
-            {t("update.cancel")}
-          </button>
+    <Dialog
+      title={isDelete ? t("tree.deleteConfirm", { name: target }) : t(TITLE[action])}
+      icon={ICON[action]}
+      danger={isDelete}
+      role={isDelete ? "alertdialog" : "dialog"}
+      onClose={onCancel}
+      actions={
+        <>
+          <button data-autofocus={isDelete || undefined} onClick={onCancel}>{t("update.cancel")}</button>
           <button
-            className={"entry-dialog-btn " + (isDelete ? "danger" : "primary")}
+            className={isDelete ? "rf-danger" : "rf-primary"}
             disabled={busy || (!isDelete && !name.trim())}
             onClick={submit}
           >
             {isDelete ? t("tree.delete") : t("tree.confirm")}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {isDelete ? (
+        <p>{t("tree.deleteToTrash")}</p>
+      ) : (
+        <input
+          ref={inputRef}
+          className="fi"
+          value={name}
+          spellCheck={false}
+          autoComplete="off"
+          aria-label={t("tree.namePlaceholder")}
+          placeholder={t("tree.namePlaceholder")}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) submit();
+          }}
+        />
+      )}
+      {error && <p role="alert">{error}</p>}
+    </Dialog>
   );
 }
