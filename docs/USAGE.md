@@ -20,6 +20,7 @@ guide covers everything you'll use day to day.
 - [AI usage display (the highlight)](#ai-usage-display-the-highlight)
 - [Profiles: switching APIs and proxies (the highlight)](#profiles-switching-apis-and-proxies-the-highlight)
 - [SSH sessions](#ssh-sessions)
+- [Databases](#databases)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Themes & backgrounds](#themes--backgrounds)
 - [Settings](#settings)
@@ -40,10 +41,12 @@ guide covers everything you'll use day to day.
 
 ## Interface overview
 
-Brace uses a three-column layout plus a status bar:
+Brace uses a rail, a sidebar and the terminal, plus a status bar:
 
-- **Top bar**: tabs, new-tab `＋` (with a `▾` to pick a shell), search, settings
-  `⚙`, and window controls.
+- **Left rail**: Files, History, Commit, SSH and Database switch the sidebar page (click the
+  current one again to hide the sidebar), then Profiles and Settings.
+- **Top bar**: tabs, new-tab `＋` (with a `▾` to pick a shell), search,
+  AI draft, and window controls.
 - **Left**: file tree (follows the active terminal's directory).
 - **Center**: the terminal.
 - **Bottom status bar**: **AI usage** on the left (when claude/codex is running),
@@ -103,16 +106,18 @@ The file tree and terminal stay in **two-way sync**:
 
 ## Git commit panel
 
-The `⑂ branch ±N` badge in the status bar opens it. It does exactly one thing:
+Open it from **Commit** in the left rail or the `⑂ branch ±N` badge in the status
+bar. It takes over the sidebar, so the terminal stays in view. It does exactly one thing:
 **commit the changes you have right now**.
 
 - **Check the files to include.** Everything is checked by default; uncheck what
-  you don't want in this commit.
-- **Click a filename to expand its diff** — green for added lines, red for
-  removed. An untracked file is shown as entirely new.
+  you don't want in this commit. Once you have changed the selection, files that
+  change later stay unchecked until you add them.
+- **Click a filename to see its diff** in the main area, with line numbers — green
+  for added lines, red for removed. Click it again, or `×`, to return to the terminal. An untracked file is shown as entirely new.
 - **Pick a type** (optional): the defaults are the standard Conventional
   Commits set (`feat` `fix` `docs` `style` `refactor` `perf` `test` `build` `ci`
-  `chore` `revert`), with an optional scope beside it. The result is composed as
+  `chore` `revert`), with an optional scope below. The result is composed as
   `feat(git): your description`, previewed on the line below so you see exactly
   what lands in git. Click the same type again to clear it — a throwaway commit
   shouldn't be forced into the convention.
@@ -140,15 +145,16 @@ Settings → General → **Git decorations**.
 
 ## Command history
 
-`Ctrl+Shift+H` (or the ⟲ button in the top bar) opens every command you have run, across
-all tabs, newest first.
+`Ctrl+Shift+H` (or **History** in the left rail) lists every command you have run in the
+sidebar, across all tabs, newest first and grouped by day. It stays open while you work
+and picks up new commands as they finish; `Esc` goes back to the file tree.
 
 - Type to filter — several words match in any order (`main push` finds
   `git push origin main`)
 - `↑` / `↓` to pick, `Enter` **puts the command on the prompt without running it** —
   edit it, then press `Enter` yourself
 - ☆ to favorite. Favorites survive the 2,000-entry cap and "Clear history"
-- A red number is the command's exit code, shown only when it failed
+- A red "Exit code N" is the command's exit code, shown only when it failed
 
 **What gets recorded, and what doesn't**
 
@@ -171,7 +177,7 @@ the first line would run immediately.
 
 ## AI command drafting
 
-`Ctrl+Shift+K` (or the ✦ button in the top bar) opens it. Describe what you want in one sentence, for example
+`Ctrl+Shift+K` (or **AI draft** in the top bar) opens it. Describe what you want in one sentence, for example
 "find files over 100 MB in this folder", and press `Enter`. Brace drafts one command for the current tab's shell
 (PowerShell, cmd or Git Bash; SSH tabs target the remote Linux shell).
 
@@ -188,7 +194,7 @@ The panel shows which model and host the request goes to; calls may cost money.
 
 **Setup**: in the active profile set `OPENAI_API_KEY` (marked secret) and `OPENAI_MODEL`; `OPENAI_BASE_URL` is
 optional (HTTPS, default `https://api.openai.com/v1`). Any Chat Completions compatible endpoint works. The
-**AI endpoint…** dropdown in the profile panel fills in the URL and model for OpenAI, DeepSeek or Qwen; you only
+**AI endpoint…** dropdown on the Profiles page fills in the URL and model for OpenAI, DeepSeek or Qwen; you only
 add the key. These variables are also injected into new terminals under that profile, so tools such as Codex see
 them too.
 
@@ -203,7 +209,7 @@ bar**. It only shows when the active tab is **actually running** claude or codex
 Claude's official usage (context / 5-hour / weekly, with reset times) comes
 through Claude Code's **statusLine** channel, so enable it once:
 
-1. Settings → **General** → scroll to **Agent Usage** → turn on "Show Claude
+1. Settings → **General** → **Agent Usage** → turn on "Show Claude
    usage in status bar".
    - This installs a collector into your `~/.claude/settings.json`. If you
      already have another statusLine configured, Brace won't overwrite it and
@@ -243,11 +249,12 @@ switching between Claude API relays, or putting a proxy on your terminals only.
 
 ### Creating one
 
-Settings `⚙` → **Profiles** → `＋ New profile`:
+Open **Profiles** in the left rail and press `＋` at the top of the list:
 
 1. Name it — say "Work relay".
 2. Hit **Templates → Claude Code** to prefill `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, and `ANTHROPIC_MODEL`.
-3. Fill in the values and press **Save**.
+3. Fill in the values and press **Save**, then **Use** to make it the active profile. Unsaved edits are kept when you
+   switch to another sidebar page; **Discard** at the bottom of the list drops them.
 
 There are also **Codex / OpenAI** and **Proxy** templates. **Fill from system proxy**
 reads whatever Windows is currently using (your Clash setup, for instance) straight into
@@ -264,7 +271,7 @@ The `🔑` badge in the status bar shows the active profile. Click it to switch,
 
 ### How secrets are stored
 
-- The 🔒 on a row marks it as a secret. Names containing `TOKEN`, `KEY`, `SECRET`, or `PASSWORD` are locked automatically; you can toggle it either way.
+- The lock on a row marks it as a secret. Names containing `TOKEN`, `KEY`, `SECRET`, or `PASSWORD` are locked automatically; you can toggle it either way.
 - Locked values are encrypted with **Windows DPAPI under your user account** before hitting disk, so a config file that gets synced to cloud storage or shared by accident is not readable by anyone else.
 - The file lives at `%APPDATA%\com.brace.dev\profiles.json`. Because encryption is tied to your Windows account, **copying it to another machine will not carry the secrets over** — you'll re-enter them there.
 - Plaintext secrets exist only in memory at write and inject time. The UI never echoes them back, it only shows "saved" or "not set".
@@ -291,18 +298,20 @@ config file wins.
 
 ### SSH and SFTP workspace
 
-1. Choose **SSH** in the title bar, create a session and enter a hostname or IP and username. Port defaults to 22. Leave the key path blank for password login or select a private key.
-2. Save, open the workspace and test the connection. Verify the SHA256 fingerprint with your provider or administrator before trusting it. Enter your password or key passphrase and connect. Credentials are not saved. Remote tabs exclude input diagnostics.
-3. Double-click to open a folder or file. Select an item to download, move, rename or permanently delete it. Only empty folders can be deleted. Transfers require a new filename. Enter absolute paths to navigate independently of the terminal.
+1. Choose **SSH** in the left rail. The sidebar lists your sessions, favorites first, then by group. Click one to edit it in the main area, or **＋** to create one. Enter a hostname or IP and username. Port defaults to 22. Leave the key path blank for password login or select a private key.
+2. Save, choose **Open workspace** (or double-click a saved session) and test the connection. Deleting and importing also need a save; **Discard** drops unsaved changes. Verify the SHA256 fingerprint with your provider or administrator before trusting it. Enter your password or key passphrase and connect. Credentials are not saved. Remote tabs exclude input diagnostics.
+3. The sidebar switches to the remote files. Double-click to open a folder or file. Select an item to download, move, rename or permanently delete it. Only empty folders can be deleted. Transfers require a new filename. Enter absolute paths to navigate independently of the terminal.
 4. Edit UTF-8 text up to 1 MiB and save with Ctrl+S. Conflicts, unsupported atomic replacement or incompatible ownership and permissions block saving. Replacement creates a new file. Use dedicated tools for ACLs, extended attributes or hard links. Copy unsaved edits before reconnecting.
 
 Workspace fingerprints are pinned by host and port under `host-keys` in the app configuration directory. A changed key blocks login. Verify changes with your administrator. The terminal can still work if SFTP is unavailable.
 
 ### Transfers and server management
 
-Drop files or folders on the sidebar or choose an upload. Check hidden files before confirming. Choose the parent folder for downloads. Retry restarts failed items. Existing destinations, links and invalid Windows names are rejected. **Insert cd** leaves the command for you to review and submit at a shell prompt. Jump to the reported shell folder when the remote prompt emits OSC 7 or OSC 9;9.
+Drop files or folders on the sidebar or choose an upload. Check hidden files before confirming. Choose the parent folder for downloads. Retry restarts failed items. Existing destinations, links and invalid Windows names are rejected. **Insert cd** in the bar above the terminal leaves the command for you to review and submit at a shell prompt. Jump to the reported shell folder when the remote prompt emits OSC 7 or OSC 9;9.
 
-**Manage & deploy** opens Linux metrics, file properties and permissions, archives, Docker and systemd controls, logs and Nginx site management. Only extract trusted archives. Compose commands use the selected directory. Nginx needs an enabled conf.d directory. HTTPS actions require a configured Certbot account and Nginx plugin. No automatic privilege elevation.
+**Disconnect** in the same bar closes the connection and keeps the tab.
+
+**Manage server** opens Linux metrics, file properties and permissions, archives, Docker and systemd controls, logs and Nginx site management. Only extract trusted archives. Compose commands use the selected directory. Nginx needs an enabled conf.d directory. HTTPS actions require a configured Certbot account and Nginx plugin. No automatic privilege elevation.
 
 ### Deployment
 
@@ -322,6 +331,37 @@ For `~/.ssh/config`, host aliases, ProxyJump or an agent, choose a saved session
 
 ---
 
+## Databases
+
+Brace connects to PostgreSQL, MySQL and SQLite files.
+
+### Connecting
+
+1. Click **Database** in the rail, then **+**. Choose a type and fill in the host, user and database. SQLite only needs a file; **New file** creates an empty one.
+2. **Passwords are never saved.** You enter one each time you connect. Connection settings are stored on this PC in `databases.json`, without the password.
+3. If the database is only reachable from inside a network, turn on **Connect through an SSH tunnel** and choose an SSH session. The host address is resolved on that server. You verify the server's fingerprint the first time.
+4. **Encryption** defaults to Auto: remote hosts use TLS with a verified certificate; local hosts and SSH tunnels add no extra encryption. For self-signed certificates choose **Encrypt only**, which does not check who the server is.
+5. Click **Test connection**, then **Open**. Each connection gets one tab. If you change the settings while the tab is open, it tells you to reconnect; your SQL stays.
+
+### Queries
+
+- `Ctrl+Enter` runs the selection, or the statement at the cursor. One statement runs at a time.
+- A SELECT without `LIMIT` returns at most 500 rows by default; you can turn this off per connection. Any query stops at 10,000 rows or 16 MB.
+- Double-click a cell to see its full value. **Copy** pastes straight into a spreadsheet. **Export CSV** adds a BOM so Excel reads non-English text correctly.
+- **Saved queries** are stored as plain text on this PC. Don't put passwords or keys in them.
+- Click a table to browse its rows 100 at a time, with a filter. With **Allow writes** on you can add, edit and delete rows: double-click a row to edit it, or tick rows and use the buttons. Rows are matched by primary key, so a table without one only accepts new rows. Generated columns, and binary columns in MySQL and SQLite, can't be edited here.
+- **+** above the table list creates a table or a database. The form shows the SQL as you fill it in; **Create** runs it, **Put in editor** lets you change it first. Changing or dropping tables is done with SQL.
+- With AI set up in a profile, **Draft SQL** turns a sentence into a query or a `CREATE TABLE`. Only table and column names are sent, never data. The SQL goes into the editor for you to check and run.
+- The other tabs show columns, indexes and DDL. PostgreSQL DDL is rebuilt from the system catalogs without triggers or permissions, so it is not a backup.
+
+### Write protection
+
+- New connections start **read-only**. Turn on **Allow writes** in the toolbar to change data; it applies to that tab only. A MySQL connection without a database can change every database on the server, so Brace asks first.
+- UPDATE and DELETE are counted first with the same condition, then run in a transaction after you confirm. If the actual number of rows differs, the change is rolled back. A missing WHERE is called out.
+- Connections marked **Production** also ask you to type the connection name.
+- MySQL commits structure changes immediately, PostgreSQL does the same for creating and dropping databases, and tables such as MyISAM don't support transactions. None of these can be rolled back.
+- Writing your own `BEGIN`/`COMMIT` is not supported, nor are `COPY`, `LOAD DATA`, `USE` and `SET`.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
@@ -339,6 +379,7 @@ For `~/.ssh/config`, host aliases, ProxyJump or an agent, choose a saved session
 | `Alt+V` | (in claude) paste an image from the clipboard |
 | `Alt`+click | Move the cursor to the clicked spot on the command line (counts CJK / emoji as one character) |
 | Right-click | Copy / Paste / Select all / Clear menu |
+| `↑` / `↓`, `Enter`, `Esc` | Move, choose and close in any open menu; `Esc` also closes dialogs |
 
 ---
 
@@ -346,10 +387,11 @@ For `~/.ssh/config`, host aliases, ProxyJump or an agent, choose a saved session
 
 Settings → **Themes**:
 
-- **Five built-in themes**: HyperDark (default near-black glass), Tokyo Night,
+- **Six built-in themes**: Brace Ink (default), HyperDark, Tokyo Night,
   Dracula, Nord, Gruvbox — switch instantly.
-- **Background image**: click "Choose image…" to set any image as a
-  frosted-glass background; drag the overlay slider to tune brightness; "Clear"
+- The theme applies in dark mode; while light mode is on, the page tells you so.
+- **Background image**: click "Choose image…" to put any image
+  behind the terminal; drag the overlay slider to tune brightness; "Clear"
   to remove.
 - **Appearance**: Settings → General → Appearance — System / Light / Dark.
 
@@ -357,16 +399,18 @@ Settings → **Themes**:
 
 ## Settings
 
-The settings panel (`⚙`) has four tabs:
+Open **Settings** at the bottom of the left rail. Pick a category in the sidebar and its options open in the main
+area; `×` takes you back to the terminal. There are three categories:
 
 - **General**: appearance, interface language (en/zh), UI zoom, show hidden
-  files, Git decorations, WebGL rendering, cursor blink, **Agent Usage** (the
-  Claude usage toggle).
+  files, Git decorations, commit types, WebGL rendering, cursor blink,
+  scrollback, **Agent Usage** (the Claude usage toggle).
 - **Themes**: theme selection and background image.
-- **Profiles**: environment variable sets — see
-  [the section above](#profiles-switching-apis-and-proxies-the-highlight).
 - **About**: version info, check for updates, GitHub / issue links, and
-  **input diagnostics** (see the next section).
+  **input diagnostics** (see below).
+
+Environment variable sets have their own page, **Profiles**, right above Settings
+in the rail — see [Profiles](#profiles-switching-apis-and-proxies-the-highlight).
 
 ---
 
