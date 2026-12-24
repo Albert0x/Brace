@@ -12,7 +12,7 @@ function setup() {
     dir: "/srv",
     entries: [{ name: "a.txt", file: true, dir: false, size: 5 }],
   });
-  const props = { tabId:"tab", id:"conn", target:"test", offline:false, sidebar:document.body };
+  const props = { tabId:"tab", id:"conn", target:"test", address:"dev@test", env:"", offline:false, sidebar:document.body };
   const view = render(<RemoteFiles {...props} />);
   return { api, props, view };
 }
@@ -30,6 +30,24 @@ describe("remote workspace", () => {
     expect(api).toHaveBeenNthCalledWith(2,"remote_files",{
       id:"conn", path:"/srv/a.txt", action:{op:"delete"},
     });
+  });
+
+  it("uses the parent row to go up and shows readable sizes", async () => {
+    const { api } = setup();
+    await screen.findByText("5 B");
+    api.mockResolvedValueOnce({ dir:"/", entries:[] });
+    fireEvent.click(screen.getByText(".."));
+    await screen.findByText("Empty folder");
+    expect(api).toHaveBeenLastCalledWith("remote_files",{id:"conn",path:"/",action:{op:"list"}});
+    expect(screen.queryByText("..")).toBeNull();
+  });
+
+  it("closes only this connection from the toolbar", async () => {
+    const { api } = setup();
+    await screen.findByText("a.txt");
+    api.mockResolvedValueOnce(undefined);
+    fireEvent.click(screen.getByText("Disconnect"));
+    expect(api).toHaveBeenLastCalledWith("remote_close",{id:"conn"});
   });
 
   it("preserves the draft across tab changes and a failed optimistic save", async () => {

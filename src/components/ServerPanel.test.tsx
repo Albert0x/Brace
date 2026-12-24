@@ -9,7 +9,7 @@ vi.mock("./remoteTasks", async importOriginal => ({
   transfer: vi.fn(async () => undefined),
 }));
 
-const props = {id:"server-a",target:"dev@host",dir:"/srv/site",visible:true,close:vi.fn()};
+const props = {id:"server-a",target:"dev@host",address:"dev@host",env:"",dir:"/srv/site",visible:true,close:vi.fn()};
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
@@ -44,6 +44,19 @@ it("does not activate a failed upload",async()=>{
   fireEvent.click(screen.getByText("Run"));
   await waitFor(()=>expect(screen.getByRole("status").textContent).toContain("interrupted"));
   expect(execute).toHaveBeenCalledTimes(2);
+});
+
+it("marks the live release and only offers rollback for the others",async()=>{
+  localStorage.setItem("brace-project:dev@host",JSON.stringify({kind:"static",root:"/srv/site"}));
+  render(<ServerPanel {...props} />);
+  fireEvent.click(screen.getByText("Deploy"));
+  vi.mocked(execute).mockResolvedValueOnce("releases/v1700000000002\nv1700000000001\nv1700000000002\n");
+  fireEvent.click(screen.getByText("Releases"));
+  await screen.findByText("Current");
+  expect(screen.getAllByText("Roll back")).toHaveLength(1);
+  fireEvent.click(screen.getByText("Roll back"));
+  expect(screen.getByText(/next=releases/).textContent).toContain("next=releases/v1700000000001");
+  expect(transfer).not.toHaveBeenCalled();
 });
 
 it("stops monitoring a background tab",async()=>{

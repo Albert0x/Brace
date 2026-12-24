@@ -21,9 +21,24 @@ export interface Theme {
 
 export const THEMES: Theme[] = [
   {
+    id: "ink",
+    name: "Brace Ink",
+    desc: "默认墨蓝，取自图标",
+    ui: {
+      base: "#0f121b",
+      bg: "rgba(15, 18, 27, 0.92)",
+      panel: "rgba(0, 0, 0, 0.22)",
+      fg: "#e6e9f4",
+      dim: "#a0a8c0",
+      accent: "#4bd6e4",
+      border: "#272e44",
+    },
+    terminal: { background: "rgba(0,0,0,0)", foreground: "#e6e9f4", cursor: "#4bd6e4" },
+  },
+  {
     id: "hyperdark",
     name: "HyperDark",
-    desc: "默认近黑玻璃",
+    desc: "近黑玻璃",
     ui: {
       base: "#0c0c0e",
       bg: "rgba(12, 12, 14, 0.92)",
@@ -103,15 +118,15 @@ export const LIGHT_THEME: Theme = {
   name: "Light",
   desc: "亮色",
   ui: {
-    base: "#f4f4f6",
-    bg: "rgba(244, 244, 246, 0.92)",
+    base: "#fbfcfe",
+    bg: "rgba(251, 252, 254, 0.92)",
     panel: "rgba(0, 0, 0, 0.05)",
-    fg: "#2a2a2e",
-    dim: "#8a8a90",
-    accent: "#0a84ff",
-    border: "rgba(0, 0, 0, 0.12)",
+    fg: "#171b2a",
+    dim: "#4a5270",
+    accent: "#0b6b7d",
+    border: "#cfd5e4",
   },
-  terminal: { background: "rgba(0,0,0,0)", foreground: "#2a2a2e", cursor: "#0a84ff" },
+  terminal: { background: "rgba(0,0,0,0)", foreground: "#171b2a", cursor: "#0b6b7d" },
 };
 
 // 把主题的 UI 配色写入 CSS 变量
@@ -123,6 +138,17 @@ export function applyTheme(theme: Theme) {
   const light = theme.id === "light";
   r.setProperty("--ht-hover", light ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.08)");
   r.setProperty("--ht-active", light ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.12)");
+  // 标题栏/功能栏/状态栏压暗一档，侧栏抬一档，都是实色：
+  // 背景图只铺终端区域，外围文字不受图片干扰
+  const mix = (keep: number, other: string) =>
+    `color-mix(in srgb, ${theme.ui.base} ${keep}%, ${other})`;
+  r.setProperty("--ht-chrome", light ? mix(92, "#1b2a55") : mix(78, "#000000"));
+  r.setProperty("--ht-side", light ? mix(96, "#1b2a55") : mix(97, "#ffffff"));
+  // 远端（SSH）相关的东西统一用紫色，和本地的强调色区分
+  r.setProperty("--ht-remote", light ? "#5b3fd1" : "#b09aff");
+  r.setProperty("--ht-added", light ? "#0a7255" : "#4fd6b5");
+  r.setProperty("--ht-warn", light ? "#855000" : "#f0b65e");
+  r.setProperty("--ht-danger", light ? "#b3261e" : "#ff8585");
   r.setProperty("--ht-fg", theme.ui.fg);
   r.setProperty("--ht-dim", theme.ui.dim);
   r.setProperty("--ht-accent", theme.ui.accent);

@@ -2,6 +2,14 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 
 export type Progress = { done: number; total: number; name: string };
 export type Task = { local: string; remote: string; direction: "download" | "upload" | "release" };
+export function formatSize(bytes: number) {
+  if (bytes < 1024) return bytes + " B";
+  const units = ["KB", "MB", "GB", "TB"];
+  let v = bytes / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return v.toFixed(1) + " " + units[i];
+}
 export const pick = (folder: boolean) => invoke<string | null>("pick_source", { folder });
 export const cancel = (job: string) => invoke("cancel_transfer", { job });
 export function transfer(id: string, job: string, task: Task, onProgress: (p: Progress) => void) {

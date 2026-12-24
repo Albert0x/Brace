@@ -3,6 +3,16 @@ import { invoke } from "@tauri-apps/api/core";
 import { THEMES, LIGHT_THEME, applyTheme, type Theme } from "../themes";
 import { usePersistedNumber, usePersistedString } from "./usePersisted";
 
+// 换新默认主题时迁一次。usePersisted 首次挂载就会把默认值写进 localStorage，
+// 所以存着旧默认 hyperdark 的人分不清是选的还是没动过；统一换到新默认，只做一次，
+// 之后再选回 HyperDark 不会被改
+function migrateDefaultTheme() {
+  if (localStorage.getItem("ht-theme-ink")) return;
+  if (localStorage.getItem("ht-theme") === "hyperdark") localStorage.setItem("ht-theme", THEMES[0].id);
+  localStorage.setItem("ht-theme-ink", "1");
+}
+migrateDefaultTheme();
+
 // 主题、明暗模式、缩放、背景图——所有影响"长什么样"的状态。
 // 主题只持久化 id，对象每次从 THEMES 查回来，免得表里改了颜色老用户还在用存下来的旧值
 export function useAppearance() {

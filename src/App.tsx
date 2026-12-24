@@ -7,6 +7,7 @@ import RemoteWorkspace from "./components/RemoteWorkspace";
 import FileTree from "./components/FileTree";
 import PreviewPanel from "./components/PreviewPanel";
 import GitPanel from "./components/GitPanel";
+import ProfilePanel from "./components/ProfilePanel";
 import SettingsPanel from "./components/SettingsPanel";
 import {
   DEFAULT_COMMIT_TYPES,
@@ -14,10 +15,18 @@ import {
 } from "./components/GitPanel";
 import StatusBar from "./components/StatusBar";
 import HistoryPanel from "./components/HistoryPanel";
+import SshPanel from "./components/SshPanel";
+import DbPanel from "./components/DbPanel";
+import DbWorkspace from "./components/DbWorkspace";
 import AiDraftPanel from "./components/AiDraftPanel";
 import Icon, { Kbd } from "./components/Icon";
+import { ConfirmHost, Menu, MenuItem, MenuSep } from "./components/Overlay";
+import { askConfirm } from "./components/confirm";
+import Rail, { type RailKey } from "./components/Rail";
+import logo from "./assets/brace-logo.png";
 import Welcome, { EmptyState } from "./components/Welcome";
 import { useTabs, isRemoteTab, type Tab } from "./hooks/useTabs";
+import { dbLabel, useDatabases, type DbConnection, type DbInfo } from "./hooks/useDatabases";
 import { useSshSessions, sshLabel } from "./hooks/useSshSessions";
 import { useUsage } from "./hooks/useUsage";
 import { useGitStatus } from "./hooks/useGitStatus";
@@ -43,6 +52,8 @@ const SEARCH_DECORATIONS = {
   activeMatchBorder: "#ffd75f",
   activeMatchColorOverviewRuler: "#ffd75f",
 };
+
+type SideView = RailKey;
 
 interface ShellInfo {
   id: string;
@@ -139,12 +150,22 @@ function App() {
   // 稍微深一点的路径就全是省略号，只能靠 title 悬浮才知道是什么
   const [sidebarWidth, setSidebarWidth] = usePersistedNumber("ht-sidebar", 220);
 
+  const [sidebarOpen, setSidebarOpen] = usePersistedBool("ht-sidebar-open", true);
+  // 侧栏显示哪一页。历史和提交比文件树需要更宽，宽度分开记
+  const [sideView, setSideView] = useState<SideView>("files");
+  const [wideWidth, setWideWidth] = usePersistedNumber("ht-sidebar-wide", 380);
+  // 收起/展开侧栏同样不会触发 window 的 resize，得等布局落定后补一次让 xterm 重排
+  useEffect(() => {
+    window.dispatchEvent(new Event("resize"));
+  }, [sidebarOpen, sideView]);
+
   // 拖拽改宽度。松手后补发一次 resize，让 xterm 按新的可用宽度重新排版——
   // 拖侧边栏不会触发 window 的 resize 事件，不补这一下终端会一直按旧列数渲染
   const startSidebarDrag = (e: React.MouseEvent) => {
     e.preventDefault();
     const startX = e.clientX;
-    const startWidth = sidebarWidth;
+    const [startWidth, setWidth] =
+      wideSide ? [wideWidth, setWideWidth] : [sidebarWidth, setSidebarWidth];
     const prevCursor = document.body.style.cursor;
     const prevSelect = document.body.style.userSelect;
     document.body.style.cursor = "col-resize";
@@ -154,7 +175,7 @@ function App() {
     const onMove = (ev: MouseEvent) => {
       // 夹在合理区间：太窄连图标都放不下，太宽终端就没地方了
       const next = Math.max(140, Math.min(520, startWidth + ev.clientX - startX));
-      setSidebarWidth(next);
+      setWidth(next);
     };
     const onUp = () => {
       window.removeEventListener("mousemove", onMove);
@@ -168,8 +189,21 @@ function App() {
   };
 
   const ssh = useSshSessions();
+  const databases = useDatabases();
+  const [dbSidebar, setDbSidebar] = useState<HTMLDivElement | null>(null);
+  // 数据库标签里，侧栏默认是表列表，这个开关切到连接列表
+  const [dbListOpen, setDbListOpen] = useState(false);
+  const [dbInfo, setDbInfo] = useState<Record<string, DbInfo | null>>({});
+  const reportDbInfo = useCallback((id: string, info: DbInfo | null) => setDbInfo((m) => ({ ...m, [id]: info })), []);
+  // 连接页输入的密码交给新标签用一次。只放内存，不能进标签参数——那个会存进 localStorage
+  const [dbReopen, setDbReopen] = useState<Record<string, number>>({});
+  const dbSecrets = useRef<Record<string, string>>({});
+  const takeDbSecret = useCallback((id: string) => {
+    const secret = dbSecrets.current[id];
+    delete dbSecrets.current[id];
+    return secret;
+  }, []);
   const [remoteSidebar, setRemoteSidebar] = useState<HTMLDivElement | null>(null);
-  const [serversOpen, setServersOpen] = useState(false);
   // 起不来的时候必须说话。点了菜单没反应，用户只会以为界面坏了
   const [notice, setNotice] = useState("");
 
@@ -189,8 +223,14 @@ function App() {
         )
         .catch((e) => setNotice(String(e)));
     },
-    [openTab],
+    [openTab, setNotice],
   );
+
+  // 标签多到排不下时标签条横向滚动，切过去的那个要滚进视野
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tabStrip.current?.querySelector(".tab.active")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [activeId, tabs.length]);
 
   const activeTab = tabs.find((x) => x.id === activeId);
   // 远程标签里，本地的文件树 / git 状态 / 配置组全都对不上号——
@@ -198,7 +238,19 @@ function App() {
   // 照着渲染不是「信息少一点」，是显示错的东西
   const activeIsRemote = isRemoteTab(activeTab);
 
-  const { gitStatus, refresh: refreshGit } = useGitStatus(
+  const activeIsDb = activeTab?.shellType === "db";
+
+  // 提交说的是本地仓库，远程标签里退回文件页；数据库标签没有文件，退回表列表
+  const shownView: SideView =
+    activeIsDb && (sideView === "files" || sideView === "git") ? "db" :
+    sideView === "git" && activeIsRemote ? "files" : sideView;
+  // 远程文件每行带大小、底下还有操作区，和历史、提交一样要宽一些
+  const wideSide =
+    shownView === "files" ? activeTab?.shellType === "workspace" : shownView !== "settings";
+  const [mainEl, setMainEl] = useState<HTMLElement | null>(null);
+  const [historyFocus, setHistoryFocus] = useState(0);
+
+  const { gitStatus, stale: gitStale, refresh: refreshGit } = useGitStatus(
     activeIsRemote ? "" : activeCwd,
     gitDeco,
   );
@@ -206,30 +258,69 @@ function App() {
   const usageState = useUsage(activeId);
   const profiles = useProfiles();
 
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [gitPanelOpen, setGitPanelOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  // 设置弹窗打开时直接落到哪一页（AI 起草没配置时跳「配置组」）
-  const [settingsTab, setSettingsTab] = useState<"profiles" | null>(null);
   // 首启引导：只自动弹一次，之后从 设置 → 关于 重开
   const [welcomed, setWelcomed] = usePersistedBool("ht-welcomed", false);
   const [welcomeOpen, setWelcomeOpen] = useState(!welcomed);
   const closeWelcome = useCallback(() => {
     setWelcomeOpen(false);
     setWelcomed(true);
-  }, [setWelcomed]);
+  }, [setWelcomed, setWelcomeOpen]);
+  const openHistory = useCallback(() => {
+    setSideView("history");
+    setSidebarOpen(true);
+    setHistoryFocus((n) => n + 1);
+  }, [setSidebarOpen]);
+  const openGit = () => {
+    setSideView("git");
+    setSidebarOpen(true);
+    refreshGit();
+  };
+  const openPage = (view: SideView) => {
+    setSideView(view);
+    setSidebarOpen(true);
+  };
+  const openSsh = () => openPage("ssh");
+  const openDb = (c: DbConnection, password: string) => {
+    setDbListOpen(false);
+    openPage("db");
+    // 一个连接一个标签，再点就回到已经开着的那个
+    const open = tabs.find((x) => x.shellType === "db" && x.args[0] === c.id);
+    if (open) {
+      // 设置改过或者断线了就重连，用得上这个密码；都没有的话标签会把它丢掉
+      if (password) dbSecrets.current[open.id] = password;
+      setDbReopen((m) => ({ ...m, [open.id]: (m[open.id] ?? 0) + 1 }));
+      return setActiveId(open.id);
+    }
+    const tab = openTab({ cwd: "", shellPath: "", shellType: "db", args: [c.id, c.environment, dbLabel(c)] });
+    if (password) dbSecrets.current[tab.id] = password;
+  };
+  const closePage = () => setSideView("files");
   const welcomeActions = {
     onNewTab: () => addTab(),
     onAi: () => setAiOpen(true),
-    onHistory: () => setHistoryOpen(true),
-    onSsh: () => setServersOpen(true),
+    onHistory: openHistory,
+    onSsh: openSsh,
   };
   // 文件预览：单击文件在侧边打开
   const [preview, setPreview] = useState<{ path: string; name: string } | null>(
     null,
   );
   const openFile = (path: string, name: string) => setPreview({ path, name });
+
+  // 功能栏。远程标签里 git 说的是本地仓库，不可用
+  const railDisabled: RailKey[] = [
+    ...(activeIsRemote || !gitStatus?.isRepo ? (["git"] as const) : []),
+    ...(activeIsDb ? (["files"] as const) : []),
+  ];
+  const railActive: RailKey[] = sidebarOpen ? [shownView] : [];
+  const onRail = (key: RailKey) => {
+    // 再点一次当前页就收起侧栏
+    if (sidebarOpen && key === shownView) setSidebarOpen(false);
+    else if (key === "history") openHistory();
+    else if (key === "git") openGit();
+    else openPage(key);
+  };
 
   // 新标签继承当前目录，没指定 shell 就用默认那个
   const addTab = useCallback(
@@ -244,15 +335,23 @@ function App() {
     [openTab, defaultShell, activeCwd],
   );
 
-  const requestClose = useCallback((id: string) => {
-    if (document.getElementById("dirty-" + id) &&
-        !window.confirm(lang === "zh" ? "关闭标签将丢失未保存的远程修改。继续？" : "Discard unsaved remote edits and close this tab?")) return;
+  const requestClose = useCallback(async (id: string) => {
+    if (document.getElementById("dirty-" + id)) {
+      const t = createT(lang);
+      const ok = await askConfirm({
+        title: t("tab.dirtyTitle"),
+        body: t("tab.dirtyBody"),
+        action: t("tab.dirtyAction"),
+        danger: true,
+      });
+      if (!ok) return;
+    }
     removeTab(id);
   }, [lang, removeTab]);
 
   const closeTab = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    requestClose(id);
+    void requestClose(id);
   };
 
   const tabLabel = (tab: Tab) => {
@@ -381,18 +480,19 @@ function App() {
 
   const noMatch = !!searchQuery && activeResult?.resultCount === 0;
 
-  useEffect(() => {
-    if (!shellMenu) return;
-    const close = () => setShellMenu(false);
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [shellMenu]);
-
   // 全局快捷键。removeTab / switchTab 由 useTabs 保证引用稳定且内部读的是最新标签列表，
   // 所以这里不用再把 tabs 塞进依赖数组——那正是之前"关掉的标签被 Ctrl+W 复活"的成因
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey) return;
+      // 正在等用户确认时别让快捷键在背后关标签、开标签
+      if (document.querySelector("[role=alertdialog]")) {
+        if (["KeyT", "KeyW", "KeyF", "Tab", "Equal", "Minus", "Digit0"].includes(e.code)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
       const stop = () => {
         e.preventDefault();
         e.stopPropagation();
@@ -402,14 +502,14 @@ function App() {
         addTab();
       } else if (!e.shiftKey && e.code === "KeyW") {
         stop();
-        requestClose(activeId);
+        void requestClose(activeId);
       } else if (e.code === "Tab") {
         stop();
         switchTab(e.shiftKey ? -1 : 1);
       } else if (e.shiftKey && e.code === "KeyH") {
         // 必须在这里拦下：不拦的话 xterm 会把 Ctrl+H 当退格发给 shell
         stop();
-        setHistoryOpen(true);
+        openHistory();
       } else if (e.shiftKey && e.code === "KeyK") {
         stop();
         setAiOpen(true);
@@ -430,22 +530,17 @@ function App() {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [addTab, requestClose, switchTab, activeId, setFontSize]);
+  }, [addTab, requestClose, switchTab, activeId, setFontSize, openHistory]);
 
   return (
     <LangContext.Provider value={{ lang, setLang, t }}>
-      <div
-        className="bg-layer"
-        style={{ backgroundImage: bgImage ? `url(${bgImage})` : "none" }}
-      />
-      <div
-        className="bg-overlay"
-        style={{ background: effectiveTheme.ui.base, opacity: bgImage ? overlay : 0.9 }}
-      />
-
       <div className="app">
         <header className="topbar" data-tauri-drag-region>
+          <button className="topbar-logo" title={t("about.showWelcome")} onClick={() => setWelcomeOpen(true)}>
+            <img src={logo} alt="" />
+          </button>
           <div className="tabs">
+            <div className="tab-strip" ref={tabStrip}>
             {tabs.map((tab) => (
               <div
                 key={tab.id}
@@ -453,11 +548,11 @@ function App() {
                   "tab" +
                   (tab.id === activeId ? " active" : "") +
                   (tab.id in exitedMap ? " exited" : "") +
-                  (tab.shellType==="workspace" && tab.args[1]==="production" ? " ssh-production" : "")
+                  (isRemoteTab(tab) ? " remote" : "")
                 }
                 onClick={() => setActiveId(tab.id)}
               >
-                <span className="tab-dot" />
+                <Icon name={tab.shellType === "db" ? "database" : isRemoteTab(tab) ? "server" : "terminal"} size={14} className="tab-icon" />
                 <span
                   className="tab-title"
                   title={
@@ -468,6 +563,9 @@ function App() {
                 >
                   {tabLabel(tab)}
                 </span>
+                {tab.shellType !== "ssh" && isRemoteTab(tab) && tab.args[1] === "production" && (
+                  <span className="tab-env">{t("tab.production")}</span>
+                )}
                 {tabs.length > 1 && (
                   <span
                     className="tab-close"
@@ -479,63 +577,59 @@ function App() {
                 )}
               </div>
             ))}
+            </div>
 
             <div className="tab-add-group">
-              <button className="tab-add" title={t("tab.new", { mod: shortcutMod })} onClick={() => addTab()}>
+              <button className="tab-add" title={t("tab.new", { mod: shortcutMod })} onClick={() => { setShellMenu(false); addTab(); }}>
                 <Icon name="plus" size={16} />
               </button>
               {(shells.length > 1 || ssh.sessions.length > 0) && (
                 <button
                   className="tab-add-caret"
                   title={t("tab.selectShell")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShellMenu((v) => !v);
-                  }}
+                  aria-haspopup="menu"
+                  aria-expanded={shellMenu}
+                  onClick={() => setShellMenu((v) => !v)}
                 >
                   <Icon name="chevronDown" size={14} />
                 </button>
               )}
-              <button className="ssh-launch" title={t("toolbar.ssh")} onClick={() => setServersOpen(true)}>
-                <Icon name="server" size={14} />
-                <span>SSH</span>
-              </button>
               {shellMenu && (
-                <div className="shell-menu" onClick={(e) => e.stopPropagation()}>
+                <Menu label={t("tab.selectShell")} className="shell-menu" onClose={() => setShellMenu(false)}>
                   {shells.map((s) => (
-                    <div
-                      className="shell-item"
+                    <MenuItem
                       key={s.id}
-                      onClick={() => {
+                      icon="terminal"
+                      keys={s.id === defaultShell?.id ? "Ctrl+T" : undefined}
+                      onSelect={() => {
                         addTab(s);
                         setShellMenu(false);
                       }}
                     >
-                      <span>{s.name}</span>
-                      <span className="shell-item-type">{s.shell_type}</span>
-                    </div>
+                      {s.name}
+                    </MenuItem>
                   ))}
                   {/* 系统没有 ssh 客户端时整组都不出现——列一堆点了会报错的项没有意义 */}
                   {ssh.clientPath && ssh.sessions.length > 0 && (
                     <>
-                      <div className="shell-sep" />
+                      <MenuSep />
+                      <div className="menu-note">{t("tab.sshNote")}</div>
                       {ssh.sessions.map((sess) => (
-                        <div
-                          className="shell-item"
+                        <MenuItem
                           key={sess.id}
+                          icon="server"
                           title={sess.note || undefined}
-                          onClick={() => {
+                          onSelect={() => {
                             addSshTab(sess.id);
                             setShellMenu(false);
                           }}
                         >
-                          <span>{sshLabel(sess)}</span>
-                          <span className="shell-item-type">ssh</span>
-                        </div>
+                          {sshLabel(sess)}
+                        </MenuItem>
                       ))}
                     </>
                   )}
-                </div>
+                </Menu>
               )}
             </div>
           </div>
@@ -569,26 +663,9 @@ function App() {
               )}
               {!searchQuery && <Kbd keys="Ctrl+F" />}
             </div>
-            <button
-              className="icon-btn"
-              title={t("toolbar.ai")}
-              onClick={() => setAiOpen(true)}
-            >
-              <Icon name="sparkles" size={16} />
-            </button>
-            <button
-              className="icon-btn"
-              title={t("toolbar.history")}
-              onClick={() => setHistoryOpen(true)}
-            >
-              <Icon name="history" size={16} />
-            </button>
-            <button
-              className="icon-btn"
-              title={t("toolbar.settings")}
-              onClick={() => setSettingsOpen(true)}
-            >
-              <Icon name="settings" size={16} />
+            <button className="ai-btn" title={t("toolbar.ai")} onClick={() => setAiOpen(true)}>
+              <Icon name="sparkles" size={15} />
+              <span>{t("toolbar.aiShort")}</span>
             </button>
             <div className="win-controls">
               <button className="win-btn" title={t("win.minimize")} onClick={() => appWindow?.minimize()}>
@@ -611,31 +688,153 @@ function App() {
         </header>
 
         <div className="body">
-          <aside className="sidebar" style={{ flexBasis: sidebarWidth }}>
-            {activeIsRemote ? (
-              activeTab?.shellType === "workspace" ? <div className="remote-sidebar" ref={setRemoteSidebar} /> :
-              <div className="sidebar-remote">{t("sidebar.remote")}</div>
-            ) : (
-            <FileTree
-              rootPath={activeCwd}
-              onOpenDir={openDirInTerminal}
-              onOpenFile={openFile}
-              onShowInTerminal={showInTerminal}
-              showHidden={showHidden}
-              gitStatus={gitDeco ? gitStatus : null}
-              gitDeco={gitDeco}
+          <Rail active={railActive} disabled={railDisabled} onSelect={onRail} />
+          {/* 收起时用 hidden 而不是卸载：远程文件面板挂在里面，卸载会丢掉它的状态 */}
+          <aside className="sidebar" hidden={!sidebarOpen} style={{ flexBasis: wideSide ? wideWidth : sidebarWidth }}>
+            {/* 文件页和提交页切走时只隐藏：展开的目录、远程面板、写了一半的提交信息都要留着 */}
+            <div className="side-page" hidden={shownView !== "files"}>
+              {activeIsRemote ? (
+                // 两个 div 必须有不同的 key：远程文件面板 portal 在前一个里，节点被复用时会被提示文字冲掉，
+                // React 随后移除面板就会报错，整个界面变空白
+                activeTab?.shellType === "workspace" ? <div key="files" className="remote-sidebar" ref={setRemoteSidebar} /> :
+                <div key="hint" className="sidebar-remote">{t("sidebar.remote")}</div>
+              ) : (
+              <FileTree
+                rootPath={activeCwd}
+                activePath={preview?.path}
+                onOpenDir={openDirInTerminal}
+                onOpenFile={openFile}
+                onShowInTerminal={showInTerminal}
+                showHidden={showHidden}
+                gitStatus={gitDeco ? gitStatus : null}
+                gitDeco={gitDeco}
+              />
+              )}
+            </div>
+            <GitPanel
+              visible={sidebarOpen && shownView === "git"}
+              main={mainEl}
+              cwd={activeCwd}
+              gitStatus={gitStatus}
+              stale={gitStale}
+              commitTypes={commitTypes}
+              onRefresh={refreshGit}
             />
+            <SshPanel
+              visible={sidebarOpen && shownView === "ssh"}
+              main={mainEl}
+              sessions={ssh.sessions}
+              clientPath={ssh.clientPath}
+              onChanged={ssh.refresh}
+              onConnect={(s) => {
+                openTab({ cwd: "", shellPath: "", shellType: "workspace", args: [s.id, s.environment || "", sshLabel(s)] });
+                closePage();
+              }}
+            />
+            <DbPanel
+              visible={sidebarOpen && shownView === "db" && (!activeIsDb || dbListOpen)}
+              main={mainEl}
+              connections={databases.connections}
+              loadError={databases.error}
+              sshSessions={ssh.sessions}
+              onChanged={databases.refresh}
+              onOpen={openDb}
+              onBack={activeIsDb ? () => setDbListOpen(false) : undefined}
+            />
+            <div className="side-page" hidden={shownView !== "db" || !activeIsDb || dbListOpen} ref={setDbSidebar} />
+            <ProfilePanel
+              visible={sidebarOpen && shownView === "profiles"}
+              main={mainEl}
+              incoming={profiles.store}
+              onChanged={profiles.refresh}
+              onSwitch={profiles.switchTo}
+              onClose={closePage}
+            />
+            <SettingsPanel
+              visible={sidebarOpen && shownView === "settings"}
+              main={mainEl}
+              onShowWelcome={() => {
+                closePage();
+                setWelcomeOpen(true);
+              }}
+              onClose={closePage}
+              currentTheme={theme.id}
+              onSelectTheme={setTheme}
+              lightActive={effectiveTheme.id === "light"}
+              bgImage={bgImage}
+              overlay={overlay}
+              bgError={bgError}
+              onPickBg={pickBg}
+              onClearBg={() => pickBg("")}
+              onOverlay={setOverlay}
+              appearance={appearance}
+              onAppearance={setAppearance}
+              uiZoom={uiZoom}
+              onUiZoom={setUiZoom}
+              showHidden={showHidden}
+              onShowHidden={setShowHidden}
+              gitDeco={gitDeco}
+              onGitDeco={setGitDeco}
+              webgl={webgl}
+              onWebgl={setWebgl}
+              cursorBlink={cursorBlink}
+              onCursorBlink={setCursorBlink}
+              scrollback={scrollback}
+              onScrollback={setScrollback}
+              commitTypes={commitTypesRaw}
+              debugInput={debugInput}
+              onDebugInput={setDebugInput}
+              onCommitTypes={setCommitTypesRaw}
+            />
+            {sidebarOpen && shownView === "history" && (
+              <HistoryPanel
+                shellType={activeTab?.shellType}
+                onInsert={insertIntoActive}
+                onClose={closePage}
+                focusKey={historyFocus}
+              />
             )}
           </aside>
 
           <div
             className="sidebar-resizer"
+            hidden={!sidebarOpen}
             onMouseDown={startSidebarDrag}
             title={t("sidebar.resize")}
           />
 
-          <main className="main">
+          <main className="main" ref={setMainEl}>
+            <div
+              className="bg-layer"
+              style={{ backgroundImage: bgImage ? `url(${bgImage})` : "none" }}
+            />
+            <div
+              className="bg-overlay"
+              style={{ background: effectiveTheme.ui.base, opacity: bgImage ? overlay : 1 }}
+            />
             {tabs.map((tab) => {
+              if (tab.shellType === "db") {
+                return (
+                  <DbWorkspace
+                    key={tab.id}
+                    active={tab.id === activeId}
+                    tabId={tab.id}
+                    connection={databases.connections.find((c) => c.id === tab.args[0])}
+                    name={tabLabel(tab)}
+                    sidebar={dbSidebar}
+                    queries={databases.queries}
+                    reopen={dbReopen[tab.id] ?? 0}
+                    takeSecret={takeDbSecret}
+                    onSaveQueries={databases.saveQueries}
+                    onInfo={reportDbInfo}
+                    onConnections={() => {
+                      setDbListOpen(true);
+                      openPage("db");
+                    }}
+                    onAiSetup={() => openPage("profiles")}
+                  />
+                );
+              }
               const View = tab.shellType === "workspace" ? RemoteWorkspace : TerminalView;
               return <View
                 sidebar={remoteSidebar}
@@ -673,8 +872,11 @@ function App() {
 
         <StatusBar
           remote={activeIsRemote}
+          remoteName={activeTab && activeIsRemote ? tabLabel(activeTab) : ""}
+          remoteEnv={activeTab && activeTab.shellType !== "ssh" && activeIsRemote ? (activeTab.args[1] ?? "") : ""}
+          db={activeIsDb ? (dbInfo[activeId] ?? null) : undefined}
           gitStatus={gitStatus}
-          onOpenGit={() => setGitPanelOpen(true)}
+          onOpenGit={openGit}
           profiles={profiles}
           usage={usageState}
           fontSize={fontSize}
@@ -687,63 +889,13 @@ function App() {
       {/* 起不来的原因得说出来。SSH 那条路上最常见的是「系统里没有 ssh 客户端」，
           静默失败会让用户以为是菜单坏了 */}
       {notice && (
-        <div className="app-notice" onClick={() => setNotice("")}>
+        <div className="app-notice" role="alert">
+          <Icon name="alert" size={16} />
           <span>{notice}</span>
-          <span className="app-notice-close">×</span>
+          <button className="sidebar-actions" title={t("settings.close")} aria-label={t("settings.close")} onClick={() => setNotice("")}>
+            <Icon name="x" size={14} />
+          </button>
         </div>
-      )}
-
-      <SettingsPanel
-        open={settingsOpen || serversOpen}
-        requestTab={serversOpen ? "ssh" : settingsTab}
-        onShowWelcome={() => {
-          setSettingsOpen(false);
-          setWelcomeOpen(true);
-        }}
-        onConnect={(s) => {
-          setServersOpen(false);
-          setSettingsOpen(false);
-          openTab({ cwd: "", shellPath: "", shellType: "workspace", args: [s.id, s.environment || "", sshLabel(s)] });
-        }}
-        onClose={() => { setSettingsOpen(false); setServersOpen(false); setSettingsTab(null); }}
-        currentTheme={theme.id}
-        onSelectTheme={setTheme}
-        hasBg={!!bgImage}
-        overlay={overlay}
-        bgError={bgError}
-        onPickBg={pickBg}
-        onClearBg={() => pickBg("")}
-        onOverlay={setOverlay}
-        appearance={appearance}
-        onAppearance={setAppearance}
-        uiZoom={uiZoom}
-        onUiZoom={setUiZoom}
-        showHidden={showHidden}
-        onShowHidden={setShowHidden}
-        gitDeco={gitDeco}
-        onGitDeco={setGitDeco}
-        webgl={webgl}
-        onWebgl={setWebgl}
-        cursorBlink={cursorBlink}
-        onCursorBlink={setCursorBlink}
-        scrollback={scrollback}
-        onScrollback={setScrollback}
-        sshSessions={ssh.sessions}
-        sshClientPath={ssh.clientPath}
-        onSshChanged={ssh.refresh}
-        commitTypes={commitTypesRaw}
-        debugInput={debugInput}
-        onDebugInput={setDebugInput}
-        onCommitTypes={setCommitTypesRaw}
-        onProfilesChanged={profiles.refresh}
-      />
-
-      {historyOpen && (
-        <HistoryPanel
-          shellType={activeTab?.shellType}
-          onInsert={insertIntoActive}
-          onClose={() => setHistoryOpen(false)}
-        />
       )}
 
       {aiOpen && (
@@ -753,23 +905,13 @@ function App() {
           onClose={() => setAiOpen(false)}
           onSetup={() => {
             setAiOpen(false);
-            setSettingsTab("profiles");
-            setSettingsOpen(true);
+            openPage("profiles");
           }}
         />
       )}
 
+      <ConfirmHost />
       {welcomeOpen && <Welcome {...welcomeActions} onClose={closeWelcome} />}
-
-      {gitPanelOpen && (
-        <GitPanel
-          cwd={activeCwd}
-          gitStatus={gitStatus}
-          commitTypes={commitTypes}
-          onClose={() => setGitPanelOpen(false)}
-          onDone={refreshGit}
-        />
-      )}
     </LangContext.Provider>
   );
 }

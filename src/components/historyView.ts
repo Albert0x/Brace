@@ -37,6 +37,18 @@ export function visibleEntries(
   return out;
 }
 
+// 终端把一条命令记进历史后在 window 上发这个事件
+export const HISTORY_CHANGED = "brace-history-changed";
+
+// 按本地日历日分组（不是「24 小时内」），返回 i18n 的 key
+export function dayGroup(at: number, now: Date): string {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (at >= today.getTime()) return "history.today";
+  if (at >= yesterday.getTime()) return "history.yesterday";
+  return "history.earlier";
+}
+
 // 「3 分钟前」这种。key 和参数交给 i18n 去拼
 export function relativeTime(at: number, now: number): { key: string; n?: number } {
   const s = Math.max(0, Math.floor((now - at) / 1000));
@@ -52,6 +64,6 @@ export function relativeTime(at: number, now: number): { key: string; n?: number
 // SSH 是远端的 shell，集成脚本不在那边跑
 export function historyUnsupportedReason(shellType: string | undefined): string | null {
   if (shellType === "cmd") return "history.noCmd";
-  if (shellType === "ssh" || shellType === "workspace") return "history.noSsh";
+  if (["ssh", "workspace", "db"].includes(shellType ?? "")) return "history.noSsh";
   return null;
 }

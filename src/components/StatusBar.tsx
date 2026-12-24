@@ -1,5 +1,8 @@
 import { useT } from "../i18n";
-import Icon from "./Icon";
+import EnvChip from "./EnvChip";
+import Icon, { BraceMark } from "./Icon";
+import { Menu, MenuItem } from "./Overlay";
+import type { DbInfo } from "../hooks/useDatabases";
 import type { GitStatus } from "./FileTree";
 import type { useProfiles } from "../hooks/useProfiles";
 import type { useUsage } from "../hooks/useUsage";
@@ -22,7 +25,9 @@ function fmtTokens(n: number): string {
   return String(n);
 }
 
-// 单条用量计：标签 + 进度条 + % + 可选重置倒计时
+const CELLS = 10;
+
+// 单条用量计：标签 + 分段刻度 + % + 可选重置倒计时
 function UsageMeter({
   label,
   pct,
@@ -34,11 +39,15 @@ function UsageMeter({
 }) {
   const p = Math.max(0, Math.min(100, Math.round(pct)));
   const level = p >= 90 ? " hi" : p >= 70 ? " mid" : "";
+  // 只要用了一点就至少亮一格，别让 3% 看起来像没用过
+  const lit = p > 0 ? Math.max(1, Math.round((p / 100) * CELLS)) : 0;
   return (
-    <span className="usage-meter">
+    <span className={"usage-meter" + level}>
       <span className="usage-label">{label}</span>
       <span className="usage-bar">
-        <i className={"usage-fill" + level} style={{ width: `${p}%` }} />
+        {Array.from({ length: CELLS }, (_, i) => (
+          <i key={i} className={i < lit ? "on" : ""} />
+        ))}
       </span>
       <span className="usage-pct">{p}%</span>
       {reset != null && reset > 0 && (
@@ -52,6 +61,9 @@ function UsageMeter({
 // 内聚状态，拆成十几个 props 只会让调用处更长
 export default function StatusBar({
   remote,
+  remoteName,
+  remoteEnv,
+  db,
   gitStatus,
   onOpenGit,
   profiles,
@@ -63,6 +75,9 @@ export default function StatusBar({
 }: {
   // 远程会话：git 状态和配置组说的都是本地的事，摆在那里只会误导
   remote: boolean;
+  remoteName: string;
+  remoteEnv: string;
+  db: DbInfo | null | undefined; // undefined 表示当前不是数据库标签，null 是还没连上
   gitStatus: GitStatus | null;
   onOpenGit: () => void;
   profiles: ReturnType<typeof useProfiles>;
@@ -79,6 +94,14 @@ export default function StatusBar({
   return (
     <footer className="statusbar">
       <div className="status-left">
+        {remote && (
+          <span className="status-remote">
+            <Icon name={db === undefined ? "server" : "database"} size={12} />
+            {remoteName}
+            <EnvChip env={remoteEnv} />
+            {db && <span className="status-extra">{db.schema}</span>}
+          </span>
+        )}
         {!remote && (
         <span
           className={"status-git" + (gitStatus?.isRepo ? " clickable" : "")}
@@ -97,49 +120,42 @@ export default function StatusBar({
             远程会话也不显示：注入的环境变量给的是本地 ssh 客户端，不是远端 shell */}
         {!remote && store.profiles.length > 0 && (
           <span className="status-profile-wrap">
-            <span
+            <button
               className="status-profile clickable"
               title={t("status.profile")}
-              onClick={(e) => {
-                e.stopPropagation();
-                setMenuOpen((v) => !v);
-              }}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
             >
               <Icon name="key" size={12} />
               {/* 没起名的生效配置组显示「未命名」，别和「关闭」混淆 */}
               {active ? active.name.trim() || t("profiles.untitled") : t("profiles.none")}
-            </span>
+            </button>
             {menuOpen && (
-              <div className="profile-menu" onClick={(e) => e.stopPropagation()}>
-                <div className="profile-menu-hint">{t("profiles.newTabOnly")}</div>
-                <div
-                  className={
-                    "profile-item" + (store.activeId === "" ? " selected" : "")
-                  }
-                  onClick={() => switchTo("")}
-                >
-                  <span>{t("profiles.none")}</span>
-                  <span className="profile-item-desc">{t("profiles.noneDesc")}</span>
-                </div>
+              <Menu label={t("settings.profiles")} className="profile-menu" onClose={() => setMenuOpen(false)}>
+                <div className="menu-note">{t("profiles.newTabOnly")}</div>
+                <MenuItem checked={store.activeId === ""} hint={t("profiles.noneDesc")} onSelect={() => switchTo("")}>
+                  {t("profiles.none")}
+                </MenuItem>
                 {store.profiles.map((p) => (
-                  <div
+                  <MenuItem
                     key={p.id}
-                    className={
-                      "profile-item" + (p.id === store.activeId ? " selected" : "")
-                    }
-                    onClick={() => switchTo(p.id)}
+                    icon="key"
+                    checked={p.id === store.activeId}
+                    hint={t("profiles.varCount", { n: p.vars.length })}
+                    onSelect={() => switchTo(p.id)}
                   >
-                    <span>{p.name.trim() || t("profiles.untitled")}</span>
-                    <span className="profile-item-desc">{p.vars.length}</span>
-                  </div>
+                    {p.name.trim() || t("profiles.untitled")}
+                  </MenuItem>
                 ))}
-              </div>
+              </Menu>
             )}
           </span>
         )}
 
         {usage && usage.agent && usage.hasData && (
           <div className="usage">
+            <BraceMark side="left" />
             {usage.model && <span className="usage-model">{usage.model}</span>}
             {/* 读不到就不画。画一个 0% 出来等于告诉用户「上下文还没开始用」，
                 而事实是我们根本不知道 */}
@@ -169,6 +185,7 @@ export default function StatusBar({
                 {fmtTokens(usage.codexTotalTokens)} tok
               </span>
             )}
+            <BraceMark side="right" />
           </div>
         )}
 
@@ -191,11 +208,13 @@ export default function StatusBar({
       </div>
 
       <div className="status-right">
-        <span>{fontSize}px</span>
+        {db && <span>{db.version}</span>}
+        {db && db.timeZone && <span className="status-extra">{db.timeZone}</span>}
+        {db === undefined && <span>{fontSize}px</span>}
         <span>{t("status.terminals", { n: tabCount })}</span>
-        <span>{themeName}</span>
+        <span className="status-extra">{themeName}</span>
         <span>UTF-8</span>
-        {osVersion && <span>{osVersion}</span>}
+        {osVersion && <span className="status-extra">{osVersion}</span>}
       </div>
     </footer>
   );

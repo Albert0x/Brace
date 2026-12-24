@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useT } from "../i18n";
+import { Dialog } from "./Overlay";
 
 interface FilePreview {
   kind: string; // text | image | binary | toolarge
@@ -145,20 +146,21 @@ export default function PreviewPanel({
         )}
       </div>
       {confirmClose && (
-        <div className="preview-confirm-overlay">
-          <div className="preview-confirm">
-            <div className="preview-confirm-msg">{t("preview.unsaved")}</div>
-            <div className="preview-confirm-actions">
-              <button onClick={() => setConfirmClose(false)}>
-                {t("update.cancel")}
-              </button>
-              <button onClick={onClose}>{t("preview.discard")}</button>
-              <button className="primary" onClick={saveAndClose}>
-                {t("preview.saveClose")}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog
+          title={t("preview.unsaved")}
+          icon="file"
+          role="alertdialog"
+          onClose={() => setConfirmClose(false)}
+          actions={
+            <>
+              <button className="apart" onClick={onClose}>{t("preview.discard")}</button>
+              <button onClick={() => setConfirmClose(false)}>{t("update.cancel")}</button>
+              <button className="rf-primary" data-autofocus onClick={saveAndClose}>{t("preview.saveClose")}</button>
+            </>
+          }
+        >
+          <p>{t("preview.unsavedDesc", { name })}</p>
+        </Dialog>
       )}
     </div>
   );

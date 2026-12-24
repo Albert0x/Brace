@@ -3,7 +3,11 @@ import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import TerminalView, { type TerminalProps } from "./TerminalView";
 import RemoteFiles from "./RemoteFiles";
+import EnvChip from "./EnvChip";
+import { askConfirm } from "./confirm";
+import { BraceMark } from "./Icon";
 import { useLang } from "../i18n";
+import "./controls.css";
 import "./remote.css";
 
 interface Host {
@@ -52,7 +56,12 @@ export default function RemoteWorkspace(props: TerminalProps & { sidebar: HTMLEl
   async function login(form: HTMLFormElement) {
     if (!host || busy || (!host.trusted && !verified)) return;
     if (document.getElementById("dirty-" + props.sessionId) &&
-        !window.confirm(zh ? "重连会丢弃未保存的远程修改。继续？" : "Discard unsaved edits and reconnect?")) return;
+        !(await askConfirm({
+          title: zh ? "重新连接？" : "Reconnect?",
+          body: zh ? "有未保存的远程修改，重连后会丢失。" : "Unsaved remote edits will be lost.",
+          action: zh ? "丢弃并重连" : "Discard and reconnect",
+          danger: true,
+        }))) return;
     const input = form.elements.namedItem("secret") as HTMLInputElement;
     const next = crypto.randomUUID();
     setBusy(true);
@@ -87,26 +96,41 @@ export default function RemoteWorkspace(props: TerminalProps & { sidebar: HTMLEl
     edited: zh ? "会话配置已更改，请重新检测。" : "Session changed. Test again.",
   };
   const hint = hints[error.split(":")[0]];
+  // target 同时是部署配置的存储 key（见 ServerPanel），格式不能改；界面上显示用 address
   const target = (env ? "["+env+"] " : "") + (host ? `${host.user}@${host.host}:${host.port}` : name);
-  return <>
+  const address = host ? `${host.user}@${host.host}` + (host.port === 22 ? "" : ":" + host.port) : "";
+  const title = offline ? (zh ? `${name} 已断开` : `${name} disconnected`) :
+    host && !host.trusted ? (zh ? `首次连接 ${name}` : `First connection to ${name}`) :
+    (zh ? `连接 ${name}` : `Connect to ${name}`);
+  return <div className="remote-ws" style={{display: active ? "flex" : "none"}}>
+    {id && host ? <RemoteFiles terminalDir={terminalDir} tabId={props.sessionId} key={"files-" + id} id={id} target={target} address={address} env={env} offline={offline} sidebar={active ? sidebar : null} /> :
+      active && sidebar && createPortal(
+        <div className="rf">
+          <div className="sidebar-head"><span>{zh ? "远程文件" : "Remote files"}</span></div>
+          <div className="git-empty">{zh ? "连接后可浏览服务器文件。" : "Connect to browse remote files."}</div>
+        </div>, sidebar,
+      )}
     {id && !offline && <TerminalView {...props} onCwd={(_,path)=>setTerminalDir(path)} key={id} remoteId={id} onExit={(tab, code) => {
       props.onExit(tab, code);
       setOffline(true);
     }} />}
-    {id && host ? <RemoteFiles terminalDir={terminalDir} tabId={props.sessionId} key={id} id={id} target={target} offline={offline} sidebar={active ? sidebar : null} /> :
-      active && sidebar && createPortal(
-        <div className="rf-note">{zh ? "连接后可浏览服务器文件。" : "Connect to browse remote files."}</div>, sidebar,
-      )}
     {active && (!id || offline) && <section className="rf-login">
       <form onSubmit={e => { e.preventDefault(); void login(e.currentTarget); }}>
-        <small>SSH + SFTP</small>
-        <h2>{target}</h2>
-        {offline && <p>{zh ? "连接已断开，重新连接前请复制未保存的内容。" : "Disconnected. Copy any unsaved edits before reconnecting."}</p>}
+        <h1>{title}<EnvChip env={env} /></h1>
+        {offline && <p>{zh ? "重新连接前请复制未保存的内容。" : "Copy any unsaved edits before reconnecting."}</p>}
+        {!host && !error && <p>{zh ? "先检测连接，这一步只检查网络和主机指纹。" : "Test the connection first. This only checks the network and host key."}</p>}
         {host && <>
-          <p>{host.trusted ? (zh ? "已核对主机指纹" : "Verified host key") :
-            (zh ? "首次连接。请通过云控制台或管理员核对指纹，无法核实时请勿继续。" : "First connection. Verify the fingerprint with your provider or administrator before proceeding.")}</p>
-          <code>{host.fingerprint}</code>
-          {!host.trusted && <label><input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} />
+          <p>{host.trusted ? (zh ? "主机指纹与之前核对过的一致。" : "The host key matches the one you verified.") :
+            (zh ? "请通过云控制台或管理员核对下面的指纹。无法核实时请勿继续。" : "Verify the fingerprint with your provider or administrator before proceeding.")}</p>
+          <div className="fingerprint">
+            <BraceMark side="left" />
+            <div>
+              <span>{host.user}@{host.host}:{host.port}</span>
+              <code>{host.fingerprint}</code>
+            </div>
+            <BraceMark side="right" />
+          </div>
+          {!host.trusted && <label className="check"><input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} />
             {zh ? "已核对指纹，信任此服务器" : "I verified and trust this key"}</label>}
           <label>{host.keyPath ? (zh ? "私钥口令（无口令可留空）" : "Key passphrase (optional)") : (zh ? "登录密码" : "Password")}
             <input type="password" name="secret" autoComplete="off" required={!host.keyPath} disabled={busy} />
@@ -114,10 +138,14 @@ export default function RemoteWorkspace(props: TerminalProps & { sidebar: HTMLEl
         </>}
         {error && <div role="alert">{hint ?? error}{hint && error.includes(":") && <details><summary>{zh ? "详情" : "Details"}</summary>{error}</details>}</div>}
         <div className="rf-actions">
-          <button type="button" disabled={busy} onClick={probe}>{busy ? "…" : zh ? "检测连接" : "Test connection"}</button>
-          {host && <button className="rf-primary" disabled={busy || !(host.trusted || verified)}>{zh ? "连接" : "Connect"}</button>}
+          {host && <small>{zh ? "口令只用于这次连接，不会保存" : "Used for this connection only, never saved"}</small>}
+          <button type="button" className={host ? "" : "rf-primary"} disabled={busy} onClick={probe}>
+            {busy && !host ? (zh ? "检测中…" : "Testing…") : host ? (zh ? "重新检测" : "Test again") : (zh ? "检测连接" : "Test connection")}
+          </button>
+          {host && <button className="rf-primary" disabled={busy || !(host.trusted || verified)}>
+            {busy ? (zh ? "连接中…" : "Connecting…") : (zh ? "连接" : "Connect")}</button>}
         </div>
       </form>
     </section>}
-  </>;
+  </div>;
 }

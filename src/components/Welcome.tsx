@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { useT } from "../i18n";
 import Icon, { Kbd, type IconName } from "./Icon";
+import { Modal } from "./Overlay";
 import logo from "../assets/brace-logo.png";
 
 export interface WelcomeActions {
@@ -25,7 +25,7 @@ function ShortcutList({ onNewTab, onAi, onHistory, onSsh, after }: WelcomeAction
       {rows.map((r) => (
         <button
           key={r.label}
-          className="welcome-row"
+          className="welcome-row plain"
           onClick={() => {
             after?.();
             r.run();
@@ -74,30 +74,20 @@ export function EmptyState(props: WelcomeActions) {
 export default function Welcome(props: WelcomeActions & { onClose: () => void }) {
   const t = useT();
   const { onClose } = props;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div className="git-overlay" onClick={onClose}>
-      <div className="welcome-card welcome-modal" onClick={(e) => e.stopPropagation()}>
-        <Hero />
-        <ShortcutList {...props} after={onClose} />
-        <div className="welcome-usage">
-          <Icon name="zap" size={14} />
-          <span>{t("welcome.usage")}</span>
-        </div>
-        <div className="welcome-foot">
-          <span>{t("welcome.reopen")}</span>
-          <button className="git-btn primary" onClick={onClose} autoFocus>
-            {t("welcome.start")}
-          </button>
-        </div>
+    <Modal label={t("welcome.title")} className="welcome-card welcome-modal" onClose={onClose}>
+      <Hero />
+      <ShortcutList {...props} after={onClose} />
+      <div className="welcome-usage">
+        <Icon name="zap" size={14} />
+        <span>{t("welcome.usage")}</span>
       </div>
-    </div>
+      <div className="welcome-foot">
+        <span>{t("welcome.reopen")}</span>
+        <button className="rf-primary" onClick={onClose} data-autofocus>
+          {t("welcome.start")}
+        </button>
+      </div>
+    </Modal>
   );
 }

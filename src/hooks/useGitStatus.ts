@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { GitStatus } from "../components/FileTree";
 import { usePolling } from "./usePolling";
@@ -10,15 +10,26 @@ import { usePolling } from "./usePolling";
 // includeIgnored 跟着「Git 装饰」开关走：被忽略的文件只有文件树的装饰用得到，
 // 装饰关着的时候还去枚举 node_modules 里的几万条路径纯属白烧
 export function useGitStatus(cwd: string, includeIgnored: boolean) {
-  const [gitStatus, setGitStatus] = useState<GitStatus | null>(null);
+  const [state, setState] = useState<{ cwd: string; status: GitStatus | null }>({
+    cwd: "",
+    status: null,
+  });
+  // 切目录后，上一个目录的慢响应不能盖掉新目录的结果
+  const latest = useRef(cwd);
+  useEffect(() => {
+    latest.current = cwd;
+  }, [cwd]);
 
   const refresh = useCallback(() => {
     invoke<GitStatus>("git_status", { cwd, includeIgnored })
-      .then((g) => setGitStatus(g.isRepo ? g : null))
+      .then((g) => {
+        if (latest.current === cwd) setState({ cwd, status: g.isRepo ? g : null });
+      })
       .catch(() => {});
   }, [cwd, includeIgnored]);
 
   usePolling(refresh, 20000, [cwd, includeIgnored]);
 
-  return { gitStatus, refresh };
+  // stale：新目录的结果还没回来，gitStatus 仍是上一个目录的（留着是为了状态栏不闪）
+  return { gitStatus: state.status, stale: state.cwd !== cwd, refresh };
 }

@@ -59,17 +59,10 @@ export function useProfiles() {
   const [store, setStore] = useState<ProfileStore>(EMPTY_STORE);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const refresh = useCallback(() => {
-    loadProfiles().then(setStore);
-  }, []);
-  useEffect(refresh, [refresh]);
-
+  const refresh = useCallback(() => loadProfiles().then(setStore), []);
   useEffect(() => {
-    if (!menuOpen) return;
-    const close = () => setMenuOpen(false);
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [menuOpen]);
+    void refresh();
+  }, [refresh]);
 
   const switchTo = (id: string) => {
     const next = { ...store, activeId: id };
