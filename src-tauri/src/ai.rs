@@ -140,7 +140,7 @@ fn looks_risky(command: &str) -> bool {
 }
 
 /// 模型偶尔会把 JSON 包在 ```json 代码块里，剥掉再解析
-fn parse_draft(text: &str) -> Result<Draft> {
+pub(crate) fn json_body(text: &str) -> Result<Value> {
     let trimmed = text.trim();
     let body = trimmed
         .strip_prefix("```json")
@@ -148,7 +148,11 @@ fn parse_draft(text: &str) -> Result<Draft> {
         .and_then(|s| s.strip_suffix("```"))
         .unwrap_or(trimmed)
         .trim();
-    let v: Value = serde_json::from_str(body).map_err(|_| "Unexpected response".to_string())?;
+    serde_json::from_str(body).map_err(|_| "Unexpected response".to_string())
+}
+
+fn parse_draft(text: &str) -> Result<Draft> {
+    let v = json_body(text)?;
     let command = v["command"].as_str().unwrap_or("").trim().to_string();
     let explanation = v["explanation"].as_str().unwrap_or("").trim().to_string();
     if command.len() > 4000 || command.contains('\0') || command.contains('\u{1b}') {

@@ -3,6 +3,7 @@
 // 拆分前是一个 2800 行的 lib.rs，PTY、文件系统、git、密钥加密、用量统计、
 // shell 探测七个互不相干的领域挤在一起，加上 macOS 的 cfg 分支之后更难读了。
 mod ai;
+mod db;
 mod diagnostics;
 mod fs_ops;
 mod git;
@@ -26,6 +27,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(remote::Remotes::default())
+        .manage(db::Databases::default())
         .manage(remote::transfer::Jobs::default())
         .manage(pty::PtyManager::default())
         .manage(fs_ops::FsWatcher::default())
@@ -68,6 +70,22 @@ pub fn run() {
             remote::ops::remote_advice,
             ai::ai_destination,
             ai::ai_draft_command,
+            db::db_load,
+            db::db_save_connections,
+            db::db_save_queries,
+            db::db_test,
+            db::db_open,
+            db::db_close,
+            db::db_cancel,
+            db::db_set_writable,
+            db::db_objects,
+            db::db_table,
+            db::db_run,
+            db::db_write,
+            db::db_draft_sql,
+            db::db_pick_file,
+            db::db_create_file,
+            db::db_save_csv,
             remote::ops::build_web,
             remote::ops::project_kind,
             remote::remote_probe,
