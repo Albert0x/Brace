@@ -161,10 +161,10 @@
     <div class="feature-copy">
       <span class="eyebrow" data-i18n="db.eyebrow">// query, browse, edit</span>
       <h2 data-i18n="db.h2">Your databases, next to your shell.</h2>
-      <p data-i18n="db.p">Connect to PostgreSQL, MySQL or a SQLite file, directly or through an SSH server. Write SQL, or just browse a table and edit its rows.</p>
+      <p data-i18n="db.p">Connect to PostgreSQL or MySQL directly or over SSH, or open a local SQLite file. Run SQL or edit rows in a table.</p>
       <ul class="feature-list">
         <li data-i18n="db.l1"><b>Read-only by default</b> — you turn writes on when you need them</li>
-        <li data-i18n="db.l2">Updates and deletes show the <b>row count first</b>, and roll back if it doesn't match</li>
+        <li data-i18n="db.l2">Preview the <b>row count</b> before updating or deleting. If it changes, only transactional tables can roll back</li>
         <li data-i18n="db.l3"><b>Passwords are never saved</b>; production connections also ask for their name</li>
         <li data-i18n="db.l4">Describe a query in a sentence and get SQL to review — only table and column names are sent</li>
       </ul>
@@ -275,9 +275,9 @@
       "nav.db": "Databases",
       "db.eyebrow": "// query, browse, edit",
       "db.h2": "Your databases, next to your shell.",
-      "db.p": "Connect to PostgreSQL, MySQL or a SQLite file, directly or through an SSH server. Write SQL, or just browse a table and edit its rows.",
+      "db.p": "Connect to PostgreSQL or MySQL directly or over SSH, or open a local SQLite file. Run SQL or edit rows in a table.",
       "db.l1": "<b>Read-only by default</b> — you turn writes on when you need them",
-      "db.l2": "Updates and deletes show the <b>row count first</b>, and roll back if it doesn't match",
+      "db.l2": "Preview the <b>row count</b> before updating or deleting. If it changes, only transactional tables can roll back",
       "db.l3": "<b>Passwords are never saved</b>; production connections also ask for their name",
       "db.l4": "Describe a query in a sentence and get SQL to review — only table and column names are sent",
       "feat.c7.h": "Profiles",
@@ -322,9 +322,9 @@
       "nav.db": "数据库",
       "db.eyebrow": "// 查询、浏览、编辑",
       "db.h2": "数据库就在终端旁边。",
-      "db.p": "直接连接 PostgreSQL、MySQL 和 SQLite 文件，也可以经过 SSH 服务器。可以写 SQL，也可以直接浏览表格、修改数据。",
+      "db.p": "PostgreSQL 和 MySQL 支持直连或 SSH 隧道，SQLite 直接打开本地文件。可以写 SQL，也可以在表格里改数据。",
       "db.l1": "<b>默认只读</b>——需要写入时再打开",
-      "db.l2": "更新和删除<b>先告诉你影响几行</b>，对不上就回滚",
+      "db.l2": "更新和删除前先看<b>影响行数</b>。行数不符时，只有支持事务的表才能回滚",
       "db.l3": "<b>密码从不保存</b>；生产库写入前还要输入连接名",
       "db.l4": "用一句话起草 SQL，由你检查后运行——只发送表名和列名",
       "feat.c7.h": "配置组",

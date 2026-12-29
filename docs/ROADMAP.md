@@ -15,13 +15,68 @@ Effort figures are working days of actual work, not calendar time.
 | 0.3.0 ✅ | Shell integration + command history | 2-3d | Yes |
 | 0.4.0 ✅ | AI command drafting + SSH/SFTP remote workspace + UI refresh | — | Shipped |
 | 0.5.0 ✅ | Database workspace (PostgreSQL, MySQL, SQLite) + UI redesign | — | Shipped |
-| 0.6.0 | Third-party API balance | 2-3d | Yes — this is a selling point, not a blocker |
-| 0.4.x | Custom shells/WSL + per-tab profile binding | ~3d | Ships alongside, no release of its own |
+| 0.5.1 | Database write feedback and Windows regression checks | 2–3d | Local build only, fixes included in 0.6.0 |
+| 0.6.0 | DeepSeek balance on demand and MySQL rollback feedback | 3–5d | Live API verified, desktop acceptance deferred |
+| Backlog | Custom shells/WSL + per-tab profile binding | ~3d | Reassess after user feedback |
 
 Versions are cut where **a batch of changes reaches a boundary at which it can be
 verified and rolled back independently** — not where enough features have piled up.
 Far apart in completion time and independently valuable → ship separately. Finished
 together and mutually coupled → ship together.
+
+---
+
+## Next delivery plan after 0.5.0
+
+Proposed sequence for one developer. Estimates exclude waiting for a test
+environment, provider access or user feedback. Each row can be reviewed separately.
+
+### v0.5.1 · Make write outcomes unambiguous
+
+| Order | Work | Acceptance evidence |
+| --- | --- | --- |
+| P1 · 0.5d | Fix MySQL write feedback in `dbSql.ts`, `DbWrite.tsx` and `i18n.ts`. | In both languages, `notRolledBack:mismatch:1:2` shows the two counts and asks the user to inspect the data. Assert that neither rollback success nor a retry instruction appears. Keep the normal rollback message for a successful rollback. Qualify the pre-write promise when transaction support is unknown. |
+| P2 · 0.5–1d | Add a database section to the release checklist and check the website and release copy. | Run SQLite locally. On an authorized disposable MySQL instance, check the existing `mysql_contract` and verify final rows after a mismatch for InnoDB and MyISAM. Compare them with the desktop messages. Explain that SSH tunnels apply to MySQL and PostgreSQL and rollback depends on transaction support. |
+| P3 · 0.5d | Investigate the 16 failures seen during a concurrent Rust build. | Record failing test names, errors, durations and worker count. Compare default and two-worker runs under equivalent load. Require three consecutive clean runs of the chosen configuration. Change concurrency only if evidence supports it. Keep current timeouts and assertions. |
+| P4 · 0.5–1d | Verify the Windows package and prepare patch notes. | Run CI checks and the [release checklist](RELEASING.md). Include a 0.5.0 upgrade with a disposable profile, terminal input, SSH reconnect, database read-only defaults and a production-name mismatch. Record build ID, results and skipped cases. |
+
+Start P1 first. P3 can proceed independently. Before shipping, require the
+bilingual regression tests, green CI and Windows smoke checks. If live MySQL
+is unavailable, record that gap explicitly and limit the patch to presentation
+and documentation. Any change to write execution requires the live contract
+tests for each affected engine. Keep unrelated hook refactors out of the patch.
+
+### Feedback during the patch cycle
+
+Prepare a short walkthrough and invite 3–5 Windows users after outreach is
+approved. Ask them to find Claude or Codex usage, draft a command without
+executing it and inspect a sample SQLite table. Record completion without help,
+the first confusing step and which task they repeat within a week. Collect
+voluntary notes only. Omit terminal output, SQL, credentials and account details.
+Review any blocker reported by two people before adding another provider.
+Feedback collection does not delay the patch.
+
+### v0.6.0 · Validate one balance provider
+
+The [earlier balance design](#official-usage-vs-third-party-balance) describes
+the broader backlog. Limit this release to one verified provider.
+
+1. **B1 · Verify the contract (0.5d).** Check current DeepSeek documentation
+   and an authorized test account. Compare currency and amount with the provider
+   dashboard. Capture sanitized fixtures for success, zero and multiple currencies.
+   If verification is blocked, defer the feature and continue user testing.
+2. **B2 · Implement the Rust adapter (1–2d, after B1).** Resolve credentials
+   in Rust. Use the verified HTTPS host only, reject redirects and bound request
+   time. Test unsupported hosts, invalid credentials, malformed responses and
+   timeouts. Keep secrets and raw response bodies out of logs and IPC errors.
+3. **B3 · Integrate and release (1.5–2.5d, after B2).** Keep official quotas
+   separate from money. Test manual refresh, cache age, stale data, zero balance
+   and a profile switch while a request is pending. Never show another profile's
+   balance. Verify both languages and the packaged app against the dashboard.
+   Run the same CI and release checklist before tagging.
+
+Reconsider other adapters, custom endpoints and AI error explanations after
+reviewing the pilot. No new database engines or background polling in this cycle.
 
 ---
 
@@ -324,7 +379,7 @@ for command suggestions.
 
 ---
 
-## v0.4.x · Ships alongside, no release of its own
+## Backlog · Shells and profile binding
 
 - **Custom shells / WSL**: only the four auto-detected shells work today, so WSL users
   cannot get in. Once 0.2.0 has paved the "one more shell type" path, this costs less

@@ -74,12 +74,15 @@ async fn contract(s: Arc<Session>, series: &str, slow: &str) {
     ] {
         apply(&s, sql).await.unwrap();
     }
-    apply(
-        &s,
-        "CREATE TABLE brace_t (id int PRIMARY KEY, name varchar(40), amount numeric(12,2))",
-    )
-    .await
-    .unwrap();
+    // MySQL 的回滚断言需要事务表，不能依赖服务器的默认引擎。
+    let create =
+        "CREATE TABLE brace_t (id int PRIMARY KEY, name varchar(40), amount numeric(12,2))";
+    let engine = if s.dialect() == Dialect::My {
+        " ENGINE=InnoDB"
+    } else {
+        ""
+    };
+    apply(&s, &format!("{create}{engine}")).await.unwrap();
     apply(&s, "CREATE INDEX brace_i ON brace_t (name, amount)")
         .await
         .unwrap();
@@ -400,6 +403,11 @@ async fn mysql_contract() {
             .await
             .unwrap_err(),
         "notRolledBack:mismatch:1:2"
+    );
+    assert_eq!(
+        cell(&rows(&s, "SELECT count(*) FROM brace_isam").await),
+        "0",
+        "MyISAM 的删除已生效，回滚失败提示必须和实际行数一致"
     );
     apply(&s, "DROP TABLE brace_isam").await.unwrap();
     assert!(matches!(

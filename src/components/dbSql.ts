@@ -125,7 +125,13 @@ export function dbError(e: unknown, t: (key: string, p?: Record<string, string |
   const text = String(e);
   const [code, ...rest] = text.split(":");
   if (code === "mismatch") return t("db.err.mismatch", { expected: rest[0], actual: rest[1] });
-  if (code === "notRolledBack") return t("db.err.notRolledBack") + "\n" + dbError(rest.join(":"), t);
+  if (code === "notRolledBack") {
+    // 普通 mismatch 包含回滚成功和重试提示，这里只能补充行数。
+    const detail = rest[0] === "mismatch"
+      ? t("db.err.affectedCounts", { expected: rest[1], actual: rest[2] })
+      : dbError(rest.join(":"), t);
+    return t("db.err.notRolledBack") + "\n" + detail;
+  }
   // 各家没带密码时的说法：MySQL、PostgreSQL 驱动、PostgreSQL 服务器
   if (/using password: NO|password missing|no password supplied/i.test(text)) return t("db.err.needPassword") + "\n" + text;
   if (!CODES.includes(code)) return text;

@@ -14,6 +14,7 @@ export interface ProfileVar {
 
 export interface Profile {
   id: string;
+  deepseekBalance?: boolean;
   name: string;
   vars: ProfileVar[];
 }
