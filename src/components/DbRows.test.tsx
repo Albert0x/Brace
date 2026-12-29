@@ -13,16 +13,19 @@ const info: TableInfo = {
   ],
   indexes: [], ddl: "", select: "SELECT * FROM `t`",
 };
-const page = (n: number) => ({
+const page = (n: number, offset: number) => ({
   type: "rows", limit: 101, ms: 1,
-  grid: { columns: ["id", "name", "age"].map((name) => ({ name, numeric: name !== "name" })), rows: Array.from({ length: n }, (_, i) => [String(i + 1), "n" + (i + 1), null]), truncated: false },
+  grid: { columns: ["id", "name", "age"].map((name) => ({ name, numeric: name !== "name" })), rows: Array.from({ length: n }, (_, i) => [String(offset + i + 1), "n" + (offset + i + 1), null]), truncated: false },
 });
 
 function setup(props: Partial<Parameters<typeof DbRows>[0]> = {}, count: number | null = 1, rows = 3) {
   const call = vi.fn(async (command: string, args?: Record<string, unknown>): Promise<unknown> => {
     const sql = String(args?.sql);
     if (command === "db_write") return { affected: count ?? 1, ms: 2 };
-    if (sql.startsWith("SELECT")) return page(rows);
+    if (sql.startsWith("SELECT")) {
+      const offset = Number(sql.match(/OFFSET (\d+)/)?.[1] ?? 0);
+      return page(Math.max(0, rows - offset), offset);
+    }
     return { type: "confirm", verb: sql.split(" ")[0], sql, count, wholeTable: false, reversible: true };
   });
   render(<DbRows engine="mysql" info={info} view={false} name="t" label="shop" production={false} writable call={call as never} {...props} />);
@@ -118,6 +121,8 @@ it("翻页和筛选", async () => {
   fireEvent.click(button("Next"));
   await waitFor(() => expect(sent("db_run").pop()!.sql).toContain("OFFSET 100"));
   await screen.findByText("Page 2");
+  expect(await screen.findByText("n101")).toBeTruthy();
+  expect(button("Next").disabled).toBe(true);
   fireEvent.change(screen.getByLabelText("Value to find"), { target: { value: "ab" } });
   fireEvent.click(button("Filter"));
   await waitFor(() => expect(sent("db_run").pop()!.sql).toMatch(/LIKE '%ab%'[\s\S]*OFFSET 0/));

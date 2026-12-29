@@ -151,6 +151,46 @@ Run each in a **Git Bash** tab and a **PowerShell** tab, then open `Ctrl+Shift+H
 - [ ] Favorite an entry, clear history: the favorite is still there.
 - [ ] Prompt still feels instant — no visible pause after `Enter`.
 
+### Database workspace
+
+Use disposable fixtures only. The contract tests create and drop tables and
+delete rows. Record the build, engine version, observed counts and any skipped
+checks. Never include connection strings in reports.
+
+- [ ] From `src-tauri`, run `cargo test --locked --lib db::tests::sqlite_contract -- --exact`.
+      Open a new local SQLite file in the Windows app. Confirm that writes are
+      disabled initially and that a production write rejects a wrong name.
+- [ ] With `BRACE_TEST_MYSQL` pointing at a fresh test database, run
+      `cargo test --locked --lib db::tests::mysql_contract -- --ignored --exact`.
+      Leave `BRACE_TEST_MYSQL_ROOT` unset. Verify one test actually ran.
+- [ ] In a disposable MySQL database, prepare an InnoDB table and a MyISAM
+      table, each with one matching row. Preview an UPDATE that changes a value.
+      While confirmation is open, insert and commit a second matching row
+      from another connection. Confirm once and read both rows independently.
+- [ ] InnoDB reports one expected, two matched and a rollback. Both original
+      values remain. MyISAM reports one expected, two affected and a failed
+      rollback. Both values changed. Check English and Chinese for a clear
+      instruction to inspect the data without a retry prompt on failure.
+- [ ] Verify that PostgreSQL and MySQL offer SSH tunnels and SQLite opens
+      a local file. Record live tunnel checks separately from direct connections.
+
+### DeepSeek balance (0.6.0 and later)
+
+- [ ] In `src-tauri`, run
+      `cargo test --locked --lib profiles::balance::tests::stalled_proxy_times_out -- --ignored --exact`
+      with loopback networking enabled. A local proxy accepts CONNECT and
+      stays silent. The request should return a network error after the
+      one-second test timeout. This check uses a dummy key and no account.
+- [ ] With an authorized test profile, compare currency and full amount against
+      the provider dashboard at the same time. Keep financial data out of logs.
+      Check both languages at 760 and 1000 px and confirm there is no polling.
+- [ ] Switch profiles while a query is pending. No old value should appear.
+      Check that a remote tab and an unrelated endpoint hide the balance.
+- [ ] For a live adapter check, set `BRACE_TEST_DEEPSEEK_PROFILES` to an
+      authorized Brace profiles file under the same Windows account and run
+      `cargo test --locked --lib profiles::balance::tests::deepseek_contract -- --ignored --exact`
+      in `src-tauri`. This makes one read-only request using the active profile.
+
 ### Misc
 
 - [ ] Copy an image to the clipboard, press `Ctrl+Shift+V` in a terminal — a

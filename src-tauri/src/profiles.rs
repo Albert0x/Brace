@@ -167,6 +167,7 @@ struct UiVar {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct UiProfile {
+    deepseek_balance: bool,
     id: String,
     name: String,
     vars: Vec<UiVar>,
@@ -233,6 +234,7 @@ pub(crate) fn load_profiles(app: AppHandle) -> UiStore {
             .profiles
             .into_iter()
             .map(|p| UiProfile {
+                deepseek_balance: balance::credential(&p).is_some(),
                 id: p.id,
                 name: p.name,
                 vars: p
@@ -343,6 +345,8 @@ pub(crate) fn active_env(app: &AppHandle) -> Vec<(String, String)> {
         .filter_map(|v| unseal(&v.value).map(|plain| (v.key.trim().to_string(), plain)))
         .collect()
 }
+
+pub(crate) mod balance;
 
 #[cfg(test)]
 mod tests {

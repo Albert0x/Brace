@@ -110,6 +110,7 @@ pub fn run() {
             system::load_bg_image,
             profiles::load_profiles,
             profiles::save_profiles,
+            profiles::balance::profile_balance,
             diagnostics::debug_log_info,
             diagnostics::append_debug_log,
             diagnostics::clear_debug_log,

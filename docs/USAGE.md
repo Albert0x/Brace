@@ -198,6 +198,14 @@ optional (HTTPS, default `https://api.openai.com/v1`). Any Chat Completions comp
 add the key. These variables are also injected into new terminals under that profile, so tools such as Codex see
 them too.
 
+## DeepSeek balance
+
+Save and activate a profile with a DeepSeek endpoint and a secret API key. In a local terminal, click **Balance** next to the profile name. Click again to refresh. Hover for the full amounts, age or error details. The active profile controls the balance. Older tabs may still use credentials from a previous profile.
+
+- Use the official HTTPS host `api.deepseek.com`. Pair `OPENAI_BASE_URL` with `OPENAI_API_KEY`, or `ANTHROPIC_BASE_URL` with `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_API_KEY`. Mark the key as secret. The OpenAI pair takes precedence.
+- Queries run on click. A network failure triggers one retry. If that fails, the previous amount is marked as cached. Results are also marked as cached after five minutes and expire after ten. Authentication errors clear the amount immediately.
+- Claude and Codex usage percentages remain separate from account funds.
+
 ## AI usage display (the highlight)
 
 Brace's signature feature — your **Claude / Codex usage, live in the status
@@ -339,7 +347,7 @@ Brace connects to PostgreSQL, MySQL and SQLite files.
 
 1. Click **Database** in the rail, then **+**. Choose a type and fill in the host, user and database. SQLite only needs a file; **New file** creates an empty one.
 2. **Passwords are never saved.** You enter one each time you connect. Connection settings are stored on this PC in `databases.json`, without the password.
-3. If the database is only reachable from inside a network, turn on **Connect through an SSH tunnel** and choose an SSH session. The host address is resolved on that server. You verify the server's fingerprint the first time.
+3. For PostgreSQL or MySQL on a private network, turn on **Connect through an SSH tunnel** and choose an SSH session. The host address is resolved on that server. You verify the server's fingerprint the first time.
 4. **Encryption** defaults to Auto: remote hosts use TLS with a verified certificate; local hosts and SSH tunnels add no extra encryption. For self-signed certificates choose **Encrypt only**, which does not check who the server is.
 5. Click **Test connection**, then **Open**. Each connection gets one tab. If you change the settings while the tab is open, it tells you to reconnect; your SQL stays.
 
@@ -357,7 +365,7 @@ Brace connects to PostgreSQL, MySQL and SQLite files.
 ### Write protection
 
 - New connections start **read-only**. Turn on **Allow writes** in the toolbar to change data; it applies to that tab only. A MySQL connection without a database can change every database on the server, so Brace asks first.
-- UPDATE and DELETE are counted first with the same condition, then run in a transaction after you confirm. If the actual number of rows differs, the change is rolled back. A missing WHERE is called out.
+- UPDATE and DELETE are counted first with the same condition, then run in a transaction after you confirm. If the count differs, Brace rolls back changes to transactional tables. If rollback fails, check the data before running another write. A missing WHERE is called out.
 - Connections marked **Production** also ask you to type the connection name.
 - MySQL commits structure changes immediately, PostgreSQL does the same for creating and dropping databases, and tables such as MyISAM don't support transactions. None of these can be rolled back.
 - Writing your own `BEGIN`/`COMMIT` is not supported, nor are `COPY`, `LOAD DATA`, `USE` and `SET`.
