@@ -64,7 +64,16 @@ it("导出 CSV 会转义，NULL 是空；复制成表格时不让换行撑乱行
 it("错误代号换成人话，数据库自己的报错原样给出", () => {
   const t = createT("zh");
   expect(dbError("mismatch:214:215", t)).toContain("预计 214 行，实际会影响 215 行");
-  expect(dbError("notRolledBack:mismatch:1:2", t)).toMatch(/不支持事务[\s\S]*预计 1 行/);
+  expect(dbError("notRolledBack:Duplicate entry: abc", t)).toContain("Duplicate entry: abc");
   expect(dbError("network: refused", t)).toMatch(/连不上数据库[\s\S]*refused/);
   expect(dbError('column "x" does not exist', t)).toBe('column "x" does not exist');
+});
+
+it.each(["zh", "en"] as const)("%s 行数不符时区分已回滚和无法回滚", (lang) => {
+  const t = createT(lang);
+  const warning = dbError("notRolledBack:mismatch:1:2", t);
+  expect(warning).toMatch(lang === "zh" ? /无法回滚.*核对数据/ : /could not be rolled back.*check the data/i);
+  expect(warning).toMatch(/1.*2/);
+  expect(warning).not.toMatch(/已回滚|重新执行|nothing was committed|run it again|rolled back successfully/i);
+  expect(dbError("mismatch:1:2", t)).toMatch(lang === "zh" ? /已回滚/ : /nothing was committed/);
 });

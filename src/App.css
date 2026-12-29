@@ -970,6 +970,20 @@ body,
   gap: 5px;
 }
 
+.status-balance {
+  max-width: 22ch;
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--ht-accent);
+  font-variant-numeric: tabular-nums;
+}
+.status-balance.warning { color: var(--ht-warn); }
+@media (max-width: 880px) {
+  .status-balance { max-width: 13ch; }
+  .status-balance ~ .usage .usage-bar { display: none; }
+}
+
 .status-git-count {
   color: var(--ht-warn);
   font-variant-numeric: tabular-nums;

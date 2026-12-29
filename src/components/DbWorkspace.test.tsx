@@ -132,6 +132,25 @@ describe("DbWorkspace", () => {
     expect(calls("db_write")[0]).toMatchObject({ sql: "UPDATE t SET a=1 WHERE b", expected: 214, name: "shop" });
   });
 
+  it.each([
+    ["InnoDB", "mismatch:1:2", /nothing was committed/i],
+    ["MyISAM", "notRolledBack:mismatch:1:2", /Check the data now.*Expected row count: 1.*Actual row count: 2/i],
+  ] as const)("%s 行数不符时显示实际回滚结果", async (_, error, message) => {
+    const sql = "UPDATE orders SET paid=1 WHERE paid=0";
+    handlers.db_open = () => ({ version: "8.0.41", schema: "public", timeZone: "UTC", writable: true });
+    handlers.db_run = () => ({ type: "confirm", verb: "UPDATE", sql, count: 1, wholeTable: false, reversible: true });
+    handlers.db_write = () => { throw error; };
+    setup({ engine: "mysql", database: "public" }, "pw");
+    await connected();
+    type(sql);
+    fireEvent.click(button(/^Run/));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/tables that support transactions/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: /Update 1 row/ }));
+    await screen.findByText(message);
+    expect(calls("db_write")).toHaveLength(1);
+  });
+
   it("看表结构，再把查询带回编辑器，原来写的不丢", async () => {
     setup({}, "pw");
     await connected();
@@ -158,7 +177,8 @@ describe("DbWorkspace", () => {
     expect(editor().value).toBe("select 1");
     const ids = calls("db_open").map((c) => c.id);
     expect(new Set(ids).size).toBe(2);
-    expect(calls("db_close")).toEqual([{ id: ids[0] }]);
+    // 目录重新可见时，旧会话的 useEffect 清理可能还没执行。
+    await waitFor(() => expect(calls("db_close")).toEqual([{ id: ids[0] }]));
   });
 
   it("新建表的表单只把 SQL 放进编辑器；空的库也列出来", async () => {
@@ -238,7 +258,7 @@ describe("DbWorkspace", () => {
     await waitFor(() => expect(calls("db_open")).toHaveLength(2));
     await connected();
     expect(calls("db_open").map((c) => c.password)).toEqual(["old", "new"]);
-    expect(calls("db_close")).toEqual([{ id: calls("db_open")[0].id }]);
+    await waitFor(() => expect(calls("db_close")).toEqual([{ id: calls("db_open")[0].id }]));
     expect(screen.queryByText(/connection settings have changed/)).toBeNull();
     expect(editor().value).toBe("select 1");
   });

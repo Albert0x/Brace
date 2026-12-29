@@ -1,5 +1,6 @@
 import { useT } from "../i18n";
 import EnvChip from "./EnvChip";
+import ProfileBalance from "./ProfileBalance";
 import Icon, { BraceMark } from "./Icon";
 import { Menu, MenuItem } from "./Overlay";
 import type { DbInfo } from "../hooks/useDatabases";
@@ -153,6 +154,7 @@ export default function StatusBar({
           </span>
         )}
 
+        {!remote && active?.deepseekBalance && <ProfileBalance key={active.id} profile={active} />}
         {usage && usage.agent && usage.hasData && (
           <div className="usage">
             <BraceMark side="left" />
