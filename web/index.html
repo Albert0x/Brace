@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brace — Claude Code and Codex usage in your Windows terminal</title>
 <meta name="description" content="See Claude Code and Codex usage in your Windows terminal. Check DeepSeek balance on demand and work with Git, SSH and SQL.">
+<link rel="canonical" href="https://brace-lime.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Brace · A Windows terminal for AI development">
 <meta property="og:description" content="See Claude Code and Codex usage in your Windows terminal. Check DeepSeek balance on demand and work with Git, SSH and SQL.">
@@ -65,6 +66,7 @@
   .btn-ghost { border: 1px solid var(--line); color: var(--fg); background: var(--surface); }
   .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.2); }
   .meta { margin-top: 16px; font-family: var(--mono); font-size: 12.5px; color: var(--dim-2); display: flex; gap: 16px; flex-wrap: wrap; }
+  .hero .demo-link { display: inline-block; color: var(--cyan); margin-top: 18px; text-decoration: underline; text-underline-offset: 4px; }
   .meta b { color: var(--dim); font-weight: 600; }
   .shot { border-radius: 14px; overflow: hidden; background: var(--bg-2); border: 1px solid var(--line); position: relative; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(122, 162, 247, 0.08); }
   .shot::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: 14px; z-index: 2; background: linear-gradient(140deg, rgba(34, 211, 238, 0.5), transparent 35%, transparent 65%, rgba(181, 123, 255, 0.5)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
@@ -143,6 +145,7 @@
         <a class="btn btn-primary" href="https://github.com/Albert0x/Brace/releases/latest" target="_blank" rel="noopener" data-i18n="hero.download">↓ Download for Windows</a>
         <a class="btn btn-ghost" href="https://github.com/Albert0x/Brace" target="_blank" rel="noopener" data-i18n="hero.source">☆ Star on GitHub</a>
       </div>
+      <a class="demo-link" href="usage.html" data-i18n="demo">Try the usage demo without installing →</a>
       <div class="meta">
         <span>Windows 10 / 11</span>
         <span data-i18n="hero.meta.size">~7 MB · native</span>
@@ -235,7 +238,7 @@
         <a class="btn btn-ghost" href="https://github.com/Albert0x/Brace/releases" target="_blank" rel="noopener" data-i18n="dl.all">All releases</a>
       </div>
       <div class="platform" data-i18n="dl.platform">Windows 10 / 11 · x64 · free and open source</div>
-      <p class="note" data-i18n="dl.note">First launch: Windows may flag it as an "unrecognized app" (the installer isn't code-signed yet) — click <b>More info → Run anyway</b>.</p>
+      <p class="note" data-i18n="dl.note">The installer has no Windows code signature. SmartScreen may block it. Verify the source before installing.</p>
     </div>
   </div>
 </section>
@@ -258,6 +261,7 @@
 <script>
   var I18N = {
     en: {
+      "demo": "Try the usage demo without installing →",
       "nav.usage": "Usage", "nav.features": "Features", "nav.docs": "Docs", "nav.download": "Download",
       "hero.eyebrow": "// a Windows terminal · Tauri + Rust",
       "hero.h1": "AI usage in <span class=\"grad\">your terminal.</span>",
@@ -286,7 +290,7 @@
       "dl.eyebrow": "// get started", "dl.h2": "Grab it and go.",
       "dl.p": "Download the installer, run it, and you're in. From there Brace updates itself.",
       "dl.download": "↓ Download Brace", "dl.all": "All releases",
-      "dl.note": "First launch: Windows may flag it as an \"unrecognized app\" (the installer isn't code-signed yet) — click <b>More info → Run anyway</b>.",
+      "dl.note": "The installer has no Windows code signature. SmartScreen may block it. Verify the source before installing.",
       "nav.db": "Databases",
       "db.eyebrow": "// query, browse, edit",
       "db.h2": "Your databases, next to your shell.",
@@ -305,6 +309,7 @@
       "foot.releases": "Releases", "foot.copy": "Built with Tauri, React &amp; Rust · MIT License · © 2026"
     },
     zh: {
+      "demo": "免安装体验 Claude Code 和 Codex 用量显示 →",
       "nav.usage": "用量", "nav.features": "特性", "nav.docs": "文档", "nav.download": "下载",
       "hero.eyebrow": "// Windows 终端 · Tauri + Rust",
       "hero.h1": "在终端里看<span class=\"grad\"> AI 用量。</span>",
@@ -333,7 +338,7 @@
       "dl.eyebrow": "// 开始使用", "dl.h2": "下载即用。",
       "dl.p": "下载安装包,运行,就进来了。之后 Brace 会自己更新。",
       "dl.download": "↓ 下载 Brace", "dl.all": "全部版本",
-      "dl.note": "首次安装:Windows 可能提示「无法识别的应用」(安装包尚未代码签名)——点 <b>更多信息 → 仍要运行</b>。",
+      "dl.note": "安装包暂无 Windows 代码签名，SmartScreen 可能阻止安装。请先核实下载来源。",
       "nav.db": "数据库",
       "db.eyebrow": "// 查询、浏览、编辑",
       "db.h2": "数据库就在终端旁边。",

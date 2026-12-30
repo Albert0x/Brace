@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code limits and Codex context usage on Windows | Brace</title>
+<meta name="description" content="Try the Brace status bar with sample data. See how Claude Code five-hour and weekly limits differ from context usage and Codex session tokens.">
+<link rel="canonical" href="https://brace-lime.vercel.app/usage.html">
+<meta property="og:title" content="What does 5h 80% mean in Claude Code?">
+<meta property="og:description" content="Try the Brace status bar for Claude Code and Codex. No installation or API key required.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://brace-lime.vercel.app/usage.html">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: dark; --cyan: #53e3f6; --dim: #adb6ca; --line: #2a3140; --mono: "Cascadia Mono", Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 0 20px 56px; max-width: 890px; background: radial-gradient(ellipse at 75% 0%, #1b1933, transparent 52%), #0a0b0e; color: #eef1fa; font: 16px/1.6 system-ui, sans-serif; }
+  html:lang(en) [lang=zh-CN], html:lang(zh) [lang=en] { display: none; }
+  nav, .top, .actions, .metrics { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  nav, .top { justify-content: space-between; }
+  nav { padding: 22px 0; }
+  a { color: var(--cyan); text-underline-offset: 4px; }
+  .brand { display: flex; gap: 10px; align-items: center; font: bold 19px var(--mono); color: inherit; text-decoration: none; }
+  h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.16; letter-spacing: -.035em; }
+  h2 { font-size: 20px; margin: 0 0 6px; }
+  p { color: var(--dim); margin: 10px 0 20px; }
+  .kicker, small { font: 13px/1.5 var(--mono); color: var(--cyan); }
+  .kicker { margin: 32px 0 14px; }
+  .demo { background: #11151e; border: 1px solid #343c50; border-radius: 16px; overflow: hidden; }
+  .top, .controls { padding: 18px 24px; }
+  button, .star { font: 600 14px/1.5 system-ui, sans-serif; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--dim); }
+  button[aria-pressed=true] { background: #15343f; border-color: #276170; color: var(--cyan); }
+  .metrics { padding: 24px; background: #080b11; font: 15px/1.6 var(--mono); gap: 12px 32px; }
+  .metric { flex: 1 1 145px; }
+  .metric b { font-size: 22px; display: block; }
+  .metric small { color: var(--dim); }
+  .rail { height: 6px; background: #292f3e; border-radius: 6px; overflow: hidden; margin: 9px 0; }
+  .rail i { display: block; height: 100%; background: var(--cyan); }
+  .controls p { margin-bottom: 0; }
+  input { display: block; width: 100%; margin: 16px 0; accent-color: var(--cyan); cursor: pointer; }
+  .actions { margin: 24px 0 36px; font-size: 15px; }
+  .star { padding: 11px 17px; color: #070d14; background: linear-gradient(110deg,#52e6f7,#b090ff); text-decoration: none; }
+  article { border-top: 1px solid var(--line); padding-top: 20px; }
+  code { color: #e5caff; }
+  @media(max-width:560px) {
+    .kicker { margin-top: 12px; }
+    .metrics, .top, .controls { padding: 16px; gap: 12px; }
+    .metric { flex-basis: 100%; }
+    .metric b { display: inline; font-size: 18px; }
+    .rail { margin: 4px 0; }
+    button { padding: 7px 10px; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Brace</a>
+  <button id="language"><span lang="en">简体中文</span><span lang="zh-CN">English</span></button>
+</nav>
+<main>
+  <p class="kicker">BRACE / WINDOWS · <span lang="en">INTERACTIVE GUIDE</span><span lang="zh-CN">交互指南</span></p>
+  <h1><span lang="en">What does 5h 80% mean?</span><span lang="zh-CN">5h 80% 是什么意思？</span></h1>
+  <p><span lang="en">Compare Claude Code and Codex in the Brace status bar. This demo uses sample data and needs no account or installation.</span><span lang="zh-CN">看看 Brace 状态栏如何显示 Claude Code 和 Codex 用量。以下均为示例数据，无需安装或登录。</span></p>
+  <section class="demo">
+    <div class="top">
+      <div>
+        <button id="claude" aria-pressed="true">Claude Code</button>
+        <button id="codex" aria-pressed="false">Codex</button>
+      </div>
+      <small><span lang="en">SAMPLE SESSION</span><span lang="zh-CN">模拟会话</span></small>
+    </div>
+    <div class="metrics">
+      <div class="metric">Context <b id="context">61%</b>
+        <div class="rail"><i id="contextBar" style="width:61%"></i></div>
+        <small><span lang="en">Current conversation</span><span lang="zh-CN">当前对话</span></small>
+      </div>
+      <div class="metric" data-agent="claude">5h <b id="quota">80%</b>
+        <div class="rail"><i id="quotaBar" style="width:80%;background:#ba93ff"></i></div>
+        <small><span lang="en">Resets in 42m</span><span lang="zh-CN">42 分钟后重置</span></small>
+      </div>
+      <div class="metric" data-agent="claude">7d <b>48%</b>
+        <div class="rail"><i style="width:48%;background:#859fff"></i></div>
+        <small><span lang="en">Resets in 35h</span><span lang="zh-CN">35 小时后重置</span></small>
+      </div>
+      <div class="metric" data-agent="codex" hidden>Tokens <b>124K tok</b>
+        <small><span lang="en">Session total</span><span lang="zh-CN">本次会话累计</span></small>
+      </div>
+    </div>
+    <div class="controls">
+      <label for="used">
+        <span data-agent="claude"><span lang="en">Adjust five-hour usage</span><span lang="zh-CN">调整 5 小时已用额度</span></span>
+        <span data-agent="codex" hidden><span lang="en">Adjust context usage</span><span lang="zh-CN">调整上下文占用</span></span>
+      </label>
+      <input id="used" type="range" min="0" max="100" value="80">
+      <output for="used">
+        <span lang="en"><b class="remaining">20%</b> left <span data-agent="claude">in the five-hour window.</span><span data-agent="codex" hidden>in the context window.</span></span>
+        <span lang="zh-CN"><span data-agent="claude">5 小时额度</span><span data-agent="codex" hidden>上下文窗口</span>还剩 <b class="remaining">20%</b>。</span>
+      </output>
+      <p data-agent="claude"><span lang="en">In Brace, 5h 80% means 80% used. Starting a new conversation changes context usage and leaves the quota timer running.</span><span lang="zh-CN">Brace 中的 5h 80% 表示已用 80%。新开对话会改变上下文占用，额度仍按原来的时间重置。</span></p>
+      <p data-agent="codex" hidden><span lang="en">Brace reads Codex session logs locally. Tokens accumulate across turns, so the total alone cannot tell you how full the context window is.</span><span lang="zh-CN">Brace 从本地读取 Codex 会话日志。Token 总数会随对话轮次累加，单凭总数无法判断当前上下文还剩多少。</span></p>
+    </div>
+  </section>
+  <div class="actions">
+    <a class="star" href="https://github.com/Albert0x/Brace">☆ <span lang="en">Star Brace on GitHub</span><span lang="zh-CN">去 GitHub 给 Brace 点 Star</span></a>
+    <a href="https://github.com/Albert0x/Brace/releases/latest">Windows x64 ↓</a>
+    <a href="https://github.com/Albert0x/Brace/discussions/47"><span lang="en">Suggest a clearer label</span><span lang="zh-CN">讨论用量标注</span></a>
+  </div>
+  <article>
+    <h2><span lang="en">How do I show Claude Code limits on Windows?</span><span lang="zh-CN">Windows 上如何显示 Claude Code 额度？</span></h2>
+    <p><span lang="en">In Brace, enable Claude usage under Settings → General → Agent Usage. Restart Claude Code and send a message. The five-hour and weekly figures appear when Claude returns them through <code>statusLine</code>.</span><span lang="zh-CN">打开 Brace 设置 → 常规 → Agent 用量，启用 Claude 用量显示。重启 Claude Code 并发送一条消息。Claude 通过 <code>statusLine</code> 返回额度数据后，就能看到 5 小时和每周用量。</span></p>
+    <h2><span lang="en">Why are 5h and 7d missing in Codex?</span><span lang="zh-CN">为什么 Codex 没有 5h 和 7d？</span></h2>
+    <p><span lang="en">Run <code>codex</code> in a local tab. Brace shows context usage and session tokens from the log. It does not estimate quota limits from those numbers.</span><span lang="zh-CN">在本地标签页运行 <code>codex</code> 即可。Brace 显示日志里的上下文占用和会话 Token 数，不会用它们推算限额。</span></p>
+    <a href="docs.html"><span lang="en">Read the setup guide →</span><span lang="zh-CN">查看设置指南 →</span></a>
+  </article>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const language = new URLSearchParams(location.search).get('lang');
+  let saved;
+  try { saved = localStorage.getItem('brace-lang'); } catch { /* Storage may be disabled. */ }
+  const preferred = language || saved || navigator.language;
+  document.documentElement.lang = preferred.startsWith('zh') ? 'zh-CN' : 'en';
+  byId('language').onclick = () => {
+    const url = new URL(location.href);
+    url.searchParams.set('lang', document.documentElement.lang === 'en' ? 'zh' : 'en');
+    history.replaceState(null, '', url);
+    document.documentElement.lang = url.searchParams.get('lang') === 'zh' ? 'zh-CN' : 'en';
+    try { localStorage.setItem('brace-lang', url.searchParams.get('lang')); } catch { /* Page still works without persistence. */ }
+  };
+
+  const values = { claude: 80, codex: 61 };
+  const slider = byId('used');
+  function show(agent) {
+    for (const name of Object.keys(values)) {
+      byId(name).setAttribute('aria-pressed', String(name === agent));
+    }
+    document.querySelectorAll('[data-agent]').forEach(el => { el.hidden = el.dataset.agent !== agent; });
+    const field = agent === 'claude' ? 'quota' : 'context';
+    if (agent === 'claude') {
+      byId('context').textContent = '61%';
+      byId('contextBar').style.width = '61%';
+    }
+    slider.value = values[agent];
+    slider.oninput = () => {
+      values[agent] = slider.valueAsNumber;
+      byId(field).textContent = slider.value + '%';
+      byId(field + 'Bar').style.width = slider.value + '%';
+      document.querySelectorAll('.remaining').forEach(el => { el.textContent = (100 - values[agent]) + '%'; });
+    };
+    slider.oninput();
+  }
+  for (const agent of Object.keys(values)) byId(agent).onclick = () => show(agent);
+  show('claude');
+</script>
+</body>
+</html>
