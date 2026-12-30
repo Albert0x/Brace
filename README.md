@@ -6,7 +6,11 @@ See **Claude Code and Codex usage** in the status bar and check your **DeepSeek 
 
 [![Release](https://img.shields.io/github/v/release/Albert0x/Brace)](https://github.com/Albert0x/Brace/releases/latest) [![CI](https://github.com/Albert0x/Brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Albert0x/Brace/actions/workflows/ci.yml) [![Downloads](https://img.shields.io/github/downloads/Albert0x/Brace/total)](https://github.com/Albert0x/Brace/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-![Example status bar with context, five-hour and weekly usage](web/pic/usage.png)
+[![Example status bar with context, five-hour and weekly usage](web/pic/usage.png)](https://brace-lime.vercel.app/usage.html?lang=en)
+
+**5h 80% means 80% used and 20% left.** [Try the Claude Code and Codex demo in your browser](https://brace-lime.vercel.app/usage.html?lang=en) · [Suggest clearer labels](https://github.com/Albert0x/Brace/discussions/47)
+
+If Brace helps you, **star this repository** to find it again later.
 
 ## Quick start
 

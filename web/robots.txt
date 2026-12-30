@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://brace-lime.vercel.app/sitemap.xml

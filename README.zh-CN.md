@@ -6,7 +6,11 @@
 
 [![Release](https://img.shields.io/github/v/release/Albert0x/Brace)](https://github.com/Albert0x/Brace/releases/latest) [![CI](https://github.com/Albert0x/Brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Albert0x/Brace/actions/workflows/ci.yml) [![Downloads](https://img.shields.io/github/downloads/Albert0x/Brace/total)](https://github.com/Albert0x/Brace/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-![状态栏示例，分别显示上下文占用、5 小时和每周用量](web/pic/usage.png)
+[![状态栏示例，分别显示上下文占用、5 小时和每周用量](web/pic/usage.png)](https://brace-lime.vercel.app/usage.html?lang=zh)
+
+**5h 80% 表示已用 80%，还剩 20%。** [免安装体验 Claude Code 和 Codex 用量显示](https://brace-lime.vercel.app/usage.html?lang=zh) · [讨论用量标注](https://github.com/Albert0x/Brace/discussions/47)
+
+如果 Brace 对你有用，欢迎在仓库顶部点 **Star**，方便下次找到它。
 
 ## 第一次使用
 
