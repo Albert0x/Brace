@@ -1,18 +1,28 @@
-# Brace
+# Brace · A terminal for Windows developers
 
-[![English](https://img.shields.io/badge/Language-English-0969da)](./README.md)
-[![简体中文](https://img.shields.io/badge/语言-简体中文-d73a49)](./README.zh-CN.md)
+See **Claude Code and Codex usage** in the status bar and check your **DeepSeek balance** on demand. Review Git diffs, open SSH sessions and query databases in the same window.
 
-Brace is a desktop terminal application built with Tauri, React,
-TypeScript, Rust, and xterm.js. It provides multiple terminal tabs, shell
-selection, a working-directory-aware file tree, terminal search, themes, and
-custom backgrounds in a lightweight native window.
+[Download for Windows x64](https://github.com/Albert0x/Brace/releases/latest) · [User guide](docs/USAGE.md) · [Website](https://brace-lime.vercel.app) · [简体中文](README.zh-CN.md)
 
-> [!IMPORTANT]
-> **Brace is a Windows application.** Shell discovery, working-directory
-> reporting, secret storage, and window chrome are all built against Windows
-> APIs. macOS and Linux are not supported and not currently planned — the code
-> may still compile there, but treat that as an accident, not a promise.
+[![Release](https://img.shields.io/github/v/release/Albert0x/Brace)](https://github.com/Albert0x/Brace/releases/latest) [![CI](https://github.com/Albert0x/Brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Albert0x/Brace/actions/workflows/ci.yml) [![Downloads](https://img.shields.io/github/downloads/Albert0x/Brace/total)](https://github.com/Albert0x/Brace/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+![Example status bar with context, five-hour and weekly usage](web/pic/usage.png)
+
+## Quick start
+
+1. On Windows 10 or 11, download and run `Brace_x.y.z_x64-setup.exe` from [Releases](https://github.com/Albert0x/Brace/releases/latest). Verify the source before installing. The installer currently lacks a Windows code signature.
+2. Open a local tab and run your installed `codex`. Once session data is available, look for context usage and the session token count at the bottom.
+3. For Claude Code, enable Claude usage under **Settings → General → Agent Usage** and restart Claude. Already using a custom statusLine? Read the [setup guide](docs/USAGE.md#claude) first.
+
+![Brace with a file tree and PowerShell terminal](web/pic/home.png)
+
+### Usage or balance?
+
+Claude Code can report context, five-hour and weekly usage through statusLine. Codex data comes from local session logs. Percentages show how much you have used.
+
+For money, activate a profile with the official DeepSeek endpoint and a secret key. Click **Balance** in a local tab to query the official API. Hover for currency and age. Brace marks cached results after five minutes and hides them after ten. Changing the active profile does not change the environment of existing shells.
+
+[Changelog](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [Discussions](https://github.com/Albert0x/Brace/discussions) · [Report an issue](https://github.com/Albert0x/Brace/issues/new/choose)
 
 ## Features
 
@@ -26,25 +36,20 @@ custom backgrounds in a lightweight native window.
 - Search across terminal output with match highlighting and a hit counter
 - Clickable links, copy and paste, configurable font size and scrollback
 - Resizable file tree pane
-- Saved SSH targets that open as ordinary tabs, driven by the system OpenSSH
-  client so keys, `known_hosts` and `~/.ssh/config` all still apply
+- SSH workspaces with pinned host fingerprints, SFTP transfers and remote text editing
+- Optional AI command drafts for review before execution with `Ctrl+Shift+K`
 - Database workspace for PostgreSQL, MySQL and SQLite: query editor, table
   browsing, row editing, read-only by default, passwords never saved
 - Session restore for the previous tab group (shell + directory per tab)
 - Built-in themes and optional custom backgrounds
 - Tauri desktop packaging for Windows
 
-## Installation
+<details>
+<summary>Preview the database workspace</summary>
 
-Download the latest `Brace_x.y.z_x64-setup.exe` from the
-[releases page](https://github.com/Albert0x/Brace/releases/latest) and run it.
+![Database workspace](web/pic/database.png)
 
-> On first launch, Windows SmartScreen may show "Windows protected your PC"
-> because the installer isn't code-signed yet. Click **More info → Run anyway**
-> to continue. Once installed, Brace updates itself automatically.
-
-See the **[full user guide](docs/USAGE.md)** for tabs & shells, the two-way file
-tree, AI usage display, keyboard shortcuts, themes, and settings.
+</details>
 
 ## Technology
 

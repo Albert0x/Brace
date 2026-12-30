@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brace — the terminal that watches your AI usage</title>
-<meta name="description" content="Brace is a lightweight Windows terminal that shows your Claude & Codex usage live in the status bar, with files, commits, SSH servers and PostgreSQL, MySQL and SQLite databases beside it.">
+<title>Brace — Claude Code and Codex usage in your Windows terminal</title>
+<meta name="description" content="See Claude Code and Codex usage in your Windows terminal. Check DeepSeek balance on demand and work with Git, SSH and SQL.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Brace · A Windows terminal for AI development">
+<meta property="og:description" content="See Claude Code and Codex usage in your Windows terminal. Check DeepSeek balance on demand and work with Git, SSH and SQL.">
+<meta property="og:url" content="https://brace-lime.vercel.app/">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta property="og:image:alt" content="Brace terminal status bar with example context usage and reset timers">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <style>
   :root {
@@ -96,6 +105,12 @@
   .foot-in .sp { flex: 1; }
   .foot-in a:hover { color: var(--fg); }
   .foot-links { display: flex; gap: 22px; font-family: var(--mono); font-size: 12.5px; }
+  @media (max-width: 510px) {
+    .hero > *, .feature > * { min-width: 0; }
+    .nav-in { gap: 8px; }
+    .hero .cta-row { display: grid; gap: 10px; }
+    .hero .btn { justify-content: center; text-align: center; }
+  }
 </style>
 </head>
 <body>
@@ -122,16 +137,16 @@
   <div class="wrap hero">
     <div>
       <span class="eyebrow" data-i18n="hero.eyebrow">// a Windows terminal · Tauri + Rust</span>
-      <h1 data-i18n="hero.h1">The terminal that <span class="grad">watches your tokens.</span></h1>
-      <p class="lede" data-i18n="hero.lede">Brace shows your <b>Claude &amp; Codex</b> usage right in the status bar, live. It also keeps your files, commits, SSH servers and <b>databases</b> one click from the prompt.</p>
+      <h1 data-i18n="hero.h1">AI usage in <span class="grad">your terminal.</span></h1>
+      <p class="lede" data-i18n="hero.lede">See <b>Claude Code and Codex</b> usage in the status bar. Click to check your <b>DeepSeek balance</b>. Keep Git, SSH and databases beside your shell.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/Albert0x/Brace/releases/latest" target="_blank" rel="noopener" data-i18n="hero.download">↓ Download for Windows</a>
-        <a class="btn btn-ghost" href="https://github.com/Albert0x/Brace" target="_blank" rel="noopener" data-i18n="hero.source">View source</a>
+        <a class="btn btn-ghost" href="https://github.com/Albert0x/Brace" target="_blank" rel="noopener" data-i18n="hero.source">☆ Star on GitHub</a>
       </div>
       <div class="meta">
         <span>Windows 10 / 11</span>
         <span data-i18n="hero.meta.size">~7 MB · native</span>
-        <span>MIT</span>
+        <a href="https://github.com/Albert0x/Brace/blob/main/LICENSE">MIT</a>
       </div>
     </div>
     <div class="shot"><img src="pic/home.png" alt="Brace with the sidebar rail, file tree, a terminal and Claude usage in the status bar" loading="eager"></div>
@@ -141,14 +156,14 @@
 <section id="usage">
   <div class="wrap feature">
     <div class="feature-copy">
-      <span class="eyebrow" data-i18n="usage.eyebrow">// nobody else puts this in the status bar</span>
-      <h2 data-i18n="usage.h2">See every token, before you hit the wall.</h2>
-      <p data-i18n="usage.p">Running Claude Code or Codex inside Brace? The status bar reads their usage and shows it live — no extra windows, no guessing when you'll get rate-limited.</p>
+      <span class="eyebrow" data-i18n="usage.eyebrow">// agent usage</span>
+      <h2 data-i18n="usage.h2">How much context have you used?</h2>
+      <p data-i18n="usage.p">Start Codex in a local tab, or enable Claude usage in Settings and restart Claude Code. The status bar updates when session data arrives.</p>
       <ul class="feature-list">
-        <li data-i18n="usage.l1"><b>Context window</b> — how full the current session is</li>
-        <li data-i18n="usage.l2"><b>5-hour &amp; weekly limits</b> with reset countdowns</li>
-        <li data-i18n="usage.l3"><b>Claude &amp; Codex</b>, auto-detected per tab — no setup for Codex</li>
-        <li data-i18n="usage.l4">Claude's numbers come from the <b>official</b> statusLine feed; Codex from its session logs</li>
+        <li data-i18n="usage.l1"><b>Context</b> shows the share of the current context window in use.</li>
+        <li data-i18n="usage.l2"><b>Claude Code</b> can report five-hour and weekly usage with reset times through statusLine.</li>
+        <li data-i18n="usage.l3"><b>Codex</b> reads context and token totals from local session logs.</li>
+        <li data-i18n="usage.l4"><b>DeepSeek</b> balance is separate. Activate an official API profile and click Balance to refresh.</li>
       </ul>
     </div>
     <div class="shot"><img src="pic/usage.png" alt="Brace status bar showing Claude context, 5-hour and weekly usage" loading="lazy"></div>
@@ -245,16 +260,16 @@
     en: {
       "nav.usage": "Usage", "nav.features": "Features", "nav.docs": "Docs", "nav.download": "Download",
       "hero.eyebrow": "// a Windows terminal · Tauri + Rust",
-      "hero.h1": "The terminal that <span class=\"grad\">watches your tokens.</span>",
-      "hero.lede": "Brace shows your <b>Claude &amp; Codex</b> usage right in the status bar, live. It also keeps your files, commits, SSH servers and <b>databases</b> one click from the prompt.",
-      "hero.download": "↓ Download for Windows", "hero.source": "View source", "hero.meta.size": "~7 MB · native",
-      "usage.eyebrow": "// nobody else puts this in the status bar",
-      "usage.h2": "See every token, before you hit the wall.",
-      "usage.p": "Running Claude Code or Codex inside Brace? The status bar reads their usage and shows it live — no extra windows, no guessing when you'll get rate-limited.",
-      "usage.l1": "<b>Context window</b> — how full the current session is",
-      "usage.l2": "<b>5-hour &amp; weekly limits</b> with reset countdowns",
-      "usage.l3": "<b>Claude &amp; Codex</b>, auto-detected per tab — no setup for Codex",
-      "usage.l4": "Claude's numbers come from the <b>official</b> statusLine feed; Codex from its session logs",
+      "hero.h1": "AI usage in <span class=\"grad\">your terminal.</span>",
+      "hero.lede": "See <b>Claude Code and Codex</b> usage in the status bar. Click to check your <b>DeepSeek balance</b>. Keep Git, SSH and databases beside your shell.",
+      "hero.download": "↓ Download for Windows", "hero.source": "☆ Star on GitHub", "hero.meta.size": "~7 MB · native",
+      "usage.eyebrow": "// agent usage",
+      "usage.h2": "How much context have you used?",
+      "usage.p": "Start Codex in a local tab, or enable Claude usage in Settings and restart Claude Code. The status bar updates when session data arrives.",
+      "usage.l1": "<b>Context</b> shows the share of the current context window in use.",
+      "usage.l2": "<b>Claude Code</b> can report five-hour and weekly usage with reset times through statusLine.",
+      "usage.l3": "<b>Codex</b> reads context and token totals from local session logs.",
+      "usage.l4": "<b>DeepSeek</b> balance is separate. Activate an official API profile and click Balance to refresh.",
       "themes.eyebrow": "// make it yours", "themes.h2": "Six themes, any wallpaper.",
       "themes.p": "Pick Brace Ink, HyperDark, Tokyo Night, Dracula, Nord or Gruvbox, or put any image behind the terminal with an adjustable overlay. Prefer light mode? That works too.",
       "themes.l1": "Six hand-tuned themes, switchable instantly",
@@ -292,16 +307,16 @@
     zh: {
       "nav.usage": "用量", "nav.features": "特性", "nav.docs": "文档", "nav.download": "下载",
       "hero.eyebrow": "// Windows 终端 · Tauri + Rust",
-      "hero.h1": "看得见 <span class=\"grad\">token 的终端。</span>",
-      "hero.lede": "Brace 把 <b>Claude 和 Codex</b> 的用量实时显示在状态栏。文件、提交、SSH 服务器和<b>数据库</b>也都在终端旁边，点一下就到。",
-      "hero.download": "↓ 下载 Windows 版", "hero.source": "查看源码", "hero.meta.size": "约 7 MB · 原生",
-      "usage.eyebrow": "// 别家状态栏里没有的东西",
-      "usage.h2": "每个 token 都看得见,别再撞墙。",
-      "usage.p": "在 Brace 里跑 Claude Code 或 Codex?状态栏会读取它们的用量并实时显示——不用另开窗口,不用猜什么时候会被限流。",
-      "usage.l1": "<b>上下文窗口</b>——当前会话占用了多少",
-      "usage.l2": "<b>5 小时 & 周额度</b>,带重置倒计时",
-      "usage.l3": "<b>Claude & Codex</b> 按标签自动识别——Codex 零配置",
-      "usage.l4": "Claude 的数据来自<b>官方</b> statusLine 通道,Codex 来自会话日志",
+      "hero.h1": "在终端里看<span class=\"grad\"> AI 用量。</span>",
+      "hero.lede": "在状态栏查看 <b>Claude Code 和 Codex</b> 用量，点击查询 <b>DeepSeek 余额</b>。在同一个窗口看 Git 差异、连 SSH、查数据库。",
+      "hero.download": "↓ 下载 Windows 版", "hero.source": "☆ 在 GitHub 点 Star", "hero.meta.size": "约 7 MB · 原生",
+      "usage.eyebrow": "// AI 用量",
+      "usage.h2": "上下文用了多少？",
+      "usage.p": "在本地标签启动 Codex，或在设置里开启 Claude 用量后重启 Claude Code。收到会话数据后，状态栏会更新。",
+      "usage.l1": "<b>上下文</b>显示当前会话已占用的比例。",
+      "usage.l2": "<b>Claude Code</b> 可通过 statusLine 显示 5 小时和每周用量及重置时间。",
+      "usage.l3": "<b>Codex</b> 用量来自本机会话日志，包括上下文占用和 token 总数。",
+      "usage.l4": "<b>DeepSeek</b> 余额单独显示。激活官方 API 配置组后，点击余额刷新。",
       "themes.eyebrow": "// 打造你自己的", "themes.h2": "六款主题，任意壁纸。",
       "themes.p": "Brace Ink、HyperDark、Tokyo Night、Dracula、Nord、Gruvbox 任选，也可以把任意图片放到终端背后，遮罩浓度可调。喜欢浅色模式也没问题。",
       "themes.l1": "六款精调主题，即时切换",
