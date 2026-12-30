@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex context usage vs. total tokens on Windows | Brace</title>
+<meta name="description" content="Learn how Brace estimates Codex context usage from local logs and why a large token count can coexist with a small percentage.">
+<link rel="canonical" href="https://brace-lime.vercel.app/codex-context.html">
+<link rel="alternate" hreflang="en" href="https://brace-lime.vercel.app/codex-context.html">
+<link rel="alternate" hreflang="zh-CN" href="https://brace-lime.vercel.app/codex-context.zh-CN.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Codex context usage vs. total tokens on Windows">
+<meta property="og:description" content="Learn how Brace estimates Codex context usage from local logs and why a large token count can coexist with a small percentage.">
+<meta property="og:url" content="https://brace-lime.vercel.app/codex-context.html">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Brace</a>
+  <a href="docs.html">User guide</a>
+  <a href="codex-context.zh-CN.html" lang="zh-CN">简体中文</a>
+</nav>
+<main>
+  <header>
+    <span class="eyebrow">BRACE 0.6.0 / WINDOWS / Codex</span>
+    <h1>Codex context usage vs. total tokens on Windows</h1>
+    <p>Context estimates how full the model window was on the latest recorded turn. The token counter adds up usage across the session.</p>
+  </header>
+  <figure>
+    <div class="sample">
+      <b>Codex</b>
+      <b>Context 25%</b>
+      <b>124K tok</b>
+    </div>
+    <figcaption><strong>Example</strong> · For example, 32,000 input tokens in a 128,000-token window give 25%. A session total of 124,000 tokens can include earlier turns. Dividing that total by 128,000 would give the wrong result.</figcaption>
+  </figure>
+  <h2>Read a Codex session in Brace</h2>
+  <ol>
+    <li>Open a local tab and run your installed <code>codex</code>. The Claude Code status line switch is unrelated.</li>
+    <li>Wait for a turn that writes a <code>token_count</code> event. Brace reads local session files without requiring a separate API key for the display.</li>
+    <li>Use <strong>Context</strong> to check the latest input against the model window. Use <strong>tok</strong> to see cumulative session activity.</li>
+  </ol>
+  <h2>What if the values look wrong?</h2>
+  <details open>
+    <summary>No values appear</summary>
+    <p>Brace checks <code>sessions</code> and <code>archived_sessions</code> under its <code>CODEX_HOME</code>, defaulting to <code>~/.codex</code>. A variable set only inside a shell may point Codex to a different directory.</p>
+  </details>
+  <details>
+    <summary>Multiple tabs show the same values</summary>
+    <p>Brace 0.6.0 selects the last log path in lexical order and reads its last matching event. It may pick a different session. For a clearer comparison, try a single fresh session.</p>
+  </details>
+  <details>
+    <summary>No five-hour or weekly quota</summary>
+    <p>Brace 0.6.0 does not display Codex rate limits. You cannot infer them from the context percentage or the session total.</p>
+  </details>
+  <h2>Related guides</h2>
+  <p><a href="claude-code-usage.html">Claude Code usage limits on Windows: what do 5h and 7d mean?</a></p>
+  <p><a href="deepseek-balance.html">How to check your DeepSeek API balance in Brace</a></p>
+</main>
+<footer>
+  <a class="star" href="https://github.com/Albert0x/Brace">☆ Star Brace on GitHub</a>
+  <a href="usage.html?lang=en">Try the usage demo</a>
+  <a href="https://github.com/Albert0x/Brace/releases/latest">Download for Windows</a>
+</footer>
+</body>
+</html>

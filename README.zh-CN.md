@@ -26,6 +26,8 @@ Claude Code 的 statusLine 可以提供上下文、5 小时和每周用量。Cod
 
 配置官方 DeepSeek 地址和密钥，激活配置组，再点击本地标签的**余额**。只有点击时才向官方接口查询，悬停可查看币种和查询时间。缓存满 5 分钟会标记，10 分钟后不再显示。切换配置组后，已有终端进程仍使用启动时的环境。
 
+**实用教程** · [Claude Code 额度](https://brace-lime.vercel.app/claude-code-usage.zh-CN.html) · [Codex 上下文与 Token](https://brace-lime.vercel.app/codex-context.zh-CN.html) · [DeepSeek 余额](https://brace-lime.vercel.app/deepseek-balance.zh-CN.html)
+
 [版本记录](CHANGELOG.md) · [安全与隐私](SECURITY.md) · [讨论区](https://github.com/Albert0x/Brace/discussions) · [反馈问题](https://github.com/Albert0x/Brace/issues/new/choose)
 
 ## 功能

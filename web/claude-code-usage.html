@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code usage limits on Windows: what do 5h and 7d mean? | Brace</title>
+<meta name="description" content="Enable the Claude Code status line in Brace, distinguish context from quota usage and troubleshoot missing reset times.">
+<link rel="canonical" href="https://brace-lime.vercel.app/claude-code-usage.html">
+<link rel="alternate" hreflang="en" href="https://brace-lime.vercel.app/claude-code-usage.html">
+<link rel="alternate" hreflang="zh-CN" href="https://brace-lime.vercel.app/claude-code-usage.zh-CN.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code usage limits on Windows: what do 5h and 7d mean?">
+<meta property="og:description" content="Enable the Claude Code status line in Brace, distinguish context from quota usage and troubleshoot missing reset times.">
+<meta property="og:url" content="https://brace-lime.vercel.app/claude-code-usage.html">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Brace</a>
+  <a href="docs.html">User guide</a>
+  <a href="claude-code-usage.zh-CN.html" lang="zh-CN">简体中文</a>
+</nav>
+<main>
+  <header>
+    <span class="eyebrow">BRACE 0.6.0 / WINDOWS / Claude Code</span>
+    <h1>Claude Code usage limits on Windows: what do 5h and 7d mean?</h1>
+    <p>5h 80% means you have used 80% of the five-hour allowance. The time beside it counts down to its reset. The weekly window has its own timer.</p>
+  </header>
+  <figure>
+    <div class="sample">
+      <b>Context 61%</b>
+      <b>5h 80% · 42m</b>
+      <b>7d 48% · 35h</b>
+    </div>
+    <figcaption><strong>Example</strong> · In this example, 20% of the five-hour quota and 52% of the weekly quota remain. Context measures how much of this conversation fits in the model window.</figcaption>
+  </figure>
+  <h2>Show Claude usage in Brace</h2>
+  <ol>
+    <li>Open <strong>Settings → General → Agent Usage</strong> and enable <strong>Show Claude usage in status bar</strong>. The collector needs Node.js and updates <code>~/.claude/settings.json</code>.</li>
+    <li>If you already use a custom <code>statusLine</code>, stop at the replacement prompt to keep it. Taking over replaces the existing command.</li>
+    <li>Restart Claude Code in a local Brace tab. After your next reply arrives, look at the bottom of the active tab.</li>
+  </ol>
+  <h2>Why is the status bar incomplete?</h2>
+  <details open>
+    <summary>No usage at all</summary>
+    <p>Check that Claude Code is running in the selected tab. If Brace reports that Node.js is missing, check <code>node --version</code> in a local terminal.</p>
+  </details>
+  <details>
+    <summary>Context appears alone</summary>
+    <p>Brace can only show quotas and reset times when Claude Code supplies those fields. A missing limit does not mean you have used it all.</p>
+  </details>
+  <details>
+    <summary>A new chat still shows the same quota</summary>
+    <p>Starting a new conversation changes its context. The 5h and 7d counters keep their own reset schedules.</p>
+  </details>
+  <h2>Related guides</h2>
+  <p><a href="codex-context.html">Codex context usage vs. total tokens on Windows</a></p>
+  <p><a href="deepseek-balance.html">How to check your DeepSeek API balance in Brace</a></p>
+</main>
+<footer>
+  <a class="star" href="https://github.com/Albert0x/Brace">☆ Star Brace on GitHub</a>
+  <a href="usage.html?lang=en">Try the usage demo</a>
+  <a href="https://github.com/Albert0x/Brace/releases/latest">Download for Windows</a>
+</footer>
+</body>
+</html>

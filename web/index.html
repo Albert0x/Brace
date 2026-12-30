@@ -81,6 +81,7 @@
   .feature-list { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 11px; }
   .feature-list li { position: relative; padding-left: 25px; font-size: 14.5px; color: var(--fg); }
   .feature-list li::before { content: "→"; color: var(--cyan); font-family: var(--mono); position: absolute; left: 0; }
+  .guide-links a { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
   .feature-list b { color: var(--fg); font-weight: 600; }
   @media (max-width: 880px) { .feature, .feature.reverse { grid-template-columns: 1fr; gap: 26px; } .feature.reverse .feature-copy { order: 0; } }
   .sec-head { max-width: 54ch; margin: 0 auto; text-align: center; }
@@ -168,6 +169,7 @@
         <li data-i18n="usage.l3"><b>Codex</b> reads context and token totals from local session logs.</li>
         <li data-i18n="usage.l4"><b>DeepSeek</b> balance is separate. Activate an official API profile and click Balance to refresh.</li>
       </ul>
+      <p class="guide-links" data-i18n="usage.guides"><a href="claude-code-usage.html">Claude Code limits</a> · <a href="codex-context.html">Codex context vs. tokens</a> · <a href="deepseek-balance.html">DeepSeek balance</a></p>
     </div>
     <div class="shot"><img src="pic/usage.png" alt="Brace status bar showing Claude context, 5-hour and weekly usage" loading="lazy"></div>
   </div>
@@ -270,6 +272,7 @@
       "usage.eyebrow": "// agent usage",
       "usage.h2": "How much context have you used?",
       "usage.p": "Start Codex in a local tab, or enable Claude usage in Settings and restart Claude Code. The status bar updates when session data arrives.",
+      "usage.guides": "<a href=\"claude-code-usage.html\">Claude Code limits</a> · <a href=\"codex-context.html\">Codex context vs. tokens</a> · <a href=\"deepseek-balance.html\">DeepSeek balance</a>",
       "usage.l1": "<b>Context</b> shows the share of the current context window in use.",
       "usage.l2": "<b>Claude Code</b> can report five-hour and weekly usage with reset times through statusLine.",
       "usage.l3": "<b>Codex</b> reads context and token totals from local session logs.",
@@ -318,6 +321,7 @@
       "usage.eyebrow": "// AI 用量",
       "usage.h2": "上下文用了多少？",
       "usage.p": "在本地标签启动 Codex，或在设置里开启 Claude 用量后重启 Claude Code。收到会话数据后，状态栏会更新。",
+      "usage.guides": "<a href=\"claude-code-usage.zh-CN.html\">Claude Code 额度</a> · <a href=\"codex-context.zh-CN.html\">Codex 上下文与 Token</a> · <a href=\"deepseek-balance.zh-CN.html\">DeepSeek 余额</a>",
       "usage.l1": "<b>上下文</b>显示当前会话已占用的比例。",
       "usage.l2": "<b>Claude Code</b> 可通过 statusLine 显示 5 小时和每周用量及重置时间。",
       "usage.l3": "<b>Codex</b> 用量来自本机会话日志，包括上下文占用和 token 总数。",

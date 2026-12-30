@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex 上下文占用和累计 Token 数有什么区别？ | Brace</title>
+<meta name="description" content="在 Windows 上用 Brace 查看 Codex 用量，了解上下文百分比的计算方式，排查多标签页数字相同和日志缺失。">
+<link rel="canonical" href="https://brace-lime.vercel.app/codex-context.zh-CN.html">
+<link rel="alternate" hreflang="en" href="https://brace-lime.vercel.app/codex-context.html">
+<link rel="alternate" hreflang="zh-CN" href="https://brace-lime.vercel.app/codex-context.zh-CN.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Codex 上下文占用和累计 Token 数有什么区别？">
+<meta property="og:description" content="在 Windows 上用 Brace 查看 Codex 用量，了解上下文百分比的计算方式，排查多标签页数字相同和日志缺失。">
+<meta property="og:url" content="https://brace-lime.vercel.app/codex-context.zh-CN.html">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Brace</a>
+  <a href="docs.html">使用指南</a>
+  <a href="codex-context.html" lang="en">English</a>
+</nav>
+<main>
+  <header>
+    <span class="eyebrow">BRACE 0.6.0 / WINDOWS / Codex</span>
+    <h1>Codex 上下文占用和累计 Token 数有什么区别？</h1>
+    <p>Context 估算最近一次记录的输入占了多少上下文窗口。旁边的 tok 则是整个会话累计使用的 Token 数。</p>
+  </header>
+  <figure>
+    <div class="sample">
+      <b>Codex</b>
+      <b>Context 25%</b>
+      <b>124K tok</b>
+    </div>
+    <figcaption><strong>示例</strong> · 假设上下文窗口为 128,000 个 Token，最近一轮输入为 32,000，占用就是 25%。累计的 124,000 还包括之前的轮次，不能用它除以窗口大小来估算占用。</figcaption>
+  </figure>
+  <h2>在 Brace 中查看 Codex 用量</h2>
+  <ol>
+    <li>在本地标签页运行已安装的 <code>codex</code>，无需开启 Claude Code 的状态栏选项。</li>
+    <li>等待一次对话写入 <code>token_count</code> 事件。Brace 读取本地会话日志，显示用量无需另配 API 密钥。</li>
+    <li>想知道当前窗口用了多少，看 <strong>Context</strong>。想了解整个会话累计用量，看 <strong>tok</strong>。</li>
+  </ol>
+  <h2>数字看起来不对怎么办？</h2>
+  <details open>
+    <summary>没有显示用量</summary>
+    <p>Brace 会在自身的 <code>CODEX_HOME</code> 目录下查找 <code>sessions</code> 和 <code>archived_sessions</code>，默认根目录是 <code>~/.codex</code>。只在 Shell 内修改变量可能让两边读取不同目录。</p>
+  </details>
+  <details>
+    <summary>多个标签显示相同数字</summary>
+    <p>Brace 0.6.0 按字典序选取排在最后的日志路径，再读取其中最后一条匹配事件。记录可能来自另一个会话。排查时可先用一个新会话对照。</p>
+  </details>
+  <details>
+    <summary>没有 5 小时或每周额度</summary>
+    <p>Brace 0.6.0 不显示 Codex 的这两项限额。上下文占用和累计 Token 数都无法用来推算剩余额度。</p>
+  </details>
+  <h2>相关教程</h2>
+  <p><a href="claude-code-usage.zh-CN.html">Windows 上如何查看 Claude Code 的 5 小时和每周用量？</a></p>
+  <p><a href="deepseek-balance.zh-CN.html">如何在 Windows 终端查询 DeepSeek API 余额？</a></p>
+</main>
+<footer>
+  <a class="star" href="https://github.com/Albert0x/Brace">☆ 在 GitHub 收藏 Brace</a>
+  <a href="usage.html?lang=zh">体验用量演示</a>
+  <a href="https://github.com/Albert0x/Brace/releases/latest">下载 Windows 版</a>
+</footer>
+</body>
+</html>
