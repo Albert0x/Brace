@@ -8,7 +8,9 @@ See **Claude Code and Codex usage** in the status bar and check your **DeepSeek 
 
 [![Example status bar with context, five-hour and weekly usage](web/pic/usage.png)](https://brace-lime.vercel.app/usage.html?lang=en)
 
-**5h 80% means 80% used and 20% left.** [Try the Claude Code and Codex demo in your browser](https://brace-lime.vercel.app/usage.html?lang=en) · [Suggest clearer labels](https://github.com/Albert0x/Brace/discussions/47)
+**Try two examples in your browser** · [Claude Code: 5h 80% leaves 20%](https://brace-lime.vercel.app/usage.html?lang=en&agent=claude&used=80) · [Codex: 25% context and 124K tokens](https://brace-lime.vercel.app/usage.html?lang=en&agent=codex&used=25)
+
+Move the slider and copy a link to your example. [Suggest clearer labels](https://github.com/Albert0x/Brace/discussions/47)
 
 If Brace helps you, **star this repository** to find it again later.
 

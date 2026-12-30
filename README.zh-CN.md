@@ -8,7 +8,9 @@
 
 [![状态栏示例，分别显示上下文占用、5 小时和每周用量](web/pic/usage.png)](https://brace-lime.vercel.app/usage.html?lang=zh)
 
-**5h 80% 表示已用 80%，还剩 20%。** [免安装体验 Claude Code 和 Codex 用量显示](https://brace-lime.vercel.app/usage.html?lang=zh) · [讨论用量标注](https://github.com/Albert0x/Brace/discussions/47)
+**免安装体验** · [Claude Code 的 5h 80% 表示还剩 20%](https://brace-lime.vercel.app/usage.html?lang=zh&agent=claude&used=80) · [Codex 上下文占用 25%，累计 124K Token](https://brace-lime.vercel.app/usage.html?lang=zh&agent=codex&used=25)
+
+拖动滑块，可以复制链接分享当前示例。[讨论用量标注](https://github.com/Albert0x/Brace/discussions/47)
 
 如果 Brace 对你有用，欢迎在仓库顶部点 **Star**，方便下次找到它。
 

@@ -6,7 +6,7 @@
 <title>Claude Code limits and Codex context usage on Windows | Brace</title>
 <meta name="description" content="Try the Brace status bar with sample data. See how Claude Code five-hour and weekly limits differ from context usage and Codex session tokens.">
 <link rel="canonical" href="https://brace-lime.vercel.app/usage.html">
-<meta property="og:title" content="What does 5h 80% mean in Claude Code?">
+<meta property="og:title" content="Explore Claude Code limits and Codex context in Brace">
 <meta property="og:description" content="Try the Brace status bar for Claude Code and Codex. No installation or API key required.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://brace-lime.vercel.app/usage.html">
@@ -23,7 +23,7 @@
   nav { padding: 22px 0; }
   a { color: var(--cyan); text-underline-offset: 4px; }
   .brand { display: flex; gap: 10px; align-items: center; font: bold 19px var(--mono); color: inherit; text-decoration: none; }
-  h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.16; letter-spacing: -.035em; }
+  h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.16; letter-spacing: -.035em; text-wrap: balance; }
   h2 { font-size: 20px; margin: 0 0 6px; }
   p { color: var(--dim); margin: 10px 0 20px; }
   .kicker, small { font: 13px/1.5 var(--mono); color: var(--cyan); }
@@ -39,7 +39,10 @@
   .rail { height: 6px; background: #292f3e; border-radius: 6px; overflow: hidden; margin: 9px 0; }
   .rail i { display: block; height: 100%; background: var(--cyan); }
   .controls p { margin-bottom: 0; }
-  input { display: block; width: 100%; margin: 16px 0; accent-color: var(--cyan); cursor: pointer; }
+  #used { display: block; width: 100%; margin: 16px 0; accent-color: var(--cyan); cursor: pointer; }
+  .share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; }
+  #copy { color: var(--cyan); border-color: #276170; }
+  #manual { width: 100%; padding: 8px; font: 14px var(--mono); }
   .actions { margin: 24px 0 36px; font-size: 15px; }
   .star { padding: 11px 17px; color: #070d14; background: linear-gradient(110deg,#52e6f7,#b090ff); text-decoration: none; }
   article { border-top: 1px solid var(--line); padding-top: 20px; }
@@ -61,7 +64,10 @@
 </nav>
 <main>
   <p class="kicker">BRACE / WINDOWS · <span lang="en">INTERACTIVE GUIDE</span><span lang="zh-CN">交互指南</span></p>
-  <h1><span lang="en">What does 5h 80% mean?</span><span lang="zh-CN">5h 80% 是什么意思？</span></h1>
+  <h1>
+    <span data-agent="claude"><span lang="en">What does 5h <span class="percent">80%</span> mean?</span><span lang="zh-CN">5h <span class="percent">80%</span> 是什么意思？</span></span>
+    <span data-agent="codex" hidden><span lang="en">How full is my Codex context window?</span><span lang="zh-CN">Codex <span style="white-space:nowrap">上下文</span>还剩多少？</span></span>
+  </h1>
   <p><span lang="en">Compare Claude Code and Codex in the Brace status bar. This demo uses sample data and needs no account or installation.</span><span lang="zh-CN">看看 Brace 状态栏如何显示 Claude Code 和 Codex 用量。以下均为示例数据，无需安装或登录。</span></p>
   <section class="demo">
     <div class="top">
@@ -98,8 +104,13 @@
         <span lang="en"><b class="remaining">20%</b> left <span data-agent="claude">in the five-hour window.</span><span data-agent="codex" hidden>in the context window.</span></span>
         <span lang="zh-CN"><span data-agent="claude">5 小时额度</span><span data-agent="codex" hidden>上下文窗口</span>还剩 <b class="remaining">20%</b>。</span>
       </output>
-      <p data-agent="claude"><span lang="en">In Brace, 5h 80% means 80% used. Starting a new conversation changes context usage and leaves the quota timer running.</span><span lang="zh-CN">Brace 中的 5h 80% 表示已用 80%。新开对话会改变上下文占用，额度仍按原来的时间重置。</span></p>
+      <p data-agent="claude"><span lang="en">The percentage shows how much of your five-hour allowance you've used. Starting a new conversation changes context usage and leaves the quota timer running.</span><span lang="zh-CN">百分比表示 5 小时额度中已用的比例。新开对话会改变上下文占用，额度仍按原来的时间重置。</span></p>
       <p data-agent="codex" hidden><span lang="en">Brace reads Codex session logs locally. Tokens accumulate across turns, so the total alone cannot tell you how full the context window is.</span><span lang="zh-CN">Brace 从本地读取 Codex 会话日志。Token 总数会随对话轮次累加，单凭总数无法判断当前上下文还剩多少。</span></p>
+      <div class="share">
+        <button id="copy"><span lang="en">Copy link to this example</span><span lang="zh-CN">复制当前示例链接</span></button>
+        <small id="notice" role="status"></small>
+        <input id="manual" readonly hidden aria-labelledby="notice">
+      </div>
     </div>
   </section>
   <div class="actions">
@@ -119,22 +130,58 @@
 </main>
 <script>
   const byId = id => document.getElementById(id);
-  const language = new URLSearchParams(location.search).get('lang');
+  const params = new URLSearchParams(location.search);
+  const language = params.get('lang');
   let saved;
   try { saved = localStorage.getItem('brace-lang'); } catch { /* Storage may be disabled. */ }
   const preferred = language || saved || navigator.language;
   document.documentElement.lang = preferred.startsWith('zh') ? 'zh-CN' : 'en';
   byId('language').onclick = () => {
-    const url = new URL(location.href);
-    url.searchParams.set('lang', document.documentElement.lang === 'en' ? 'zh' : 'en');
-    history.replaceState(null, '', url);
-    document.documentElement.lang = url.searchParams.get('lang') === 'zh' ? 'zh-CN' : 'en';
-    try { localStorage.setItem('brace-lang', url.searchParams.get('lang')); } catch { /* Page still works without persistence. */ }
+    document.documentElement.lang = isEnglish() ? 'zh-CN' : 'en';
+    clearShare();
+    updateAddress();
+    try { localStorage.setItem('brace-lang', isEnglish() ? 'en' : 'zh'); } catch { /* Page still works without persistence. */ }
   };
 
   const values = { claude: 80, codex: 61 };
+  let active = params.get('agent') === 'codex' ? 'codex' : 'claude';
+  const used = params.get('used');
+  if (/^(100|[1-9]?\d)$/.test(used)) values[active] = Number(used);
   const slider = byId('used');
+  const isEnglish = () => document.documentElement.lang === 'en';
+  const notice = byId('notice');
+  const manual = byId('manual');
+  function exampleLink() {
+    const url = new URL(document.querySelector('link[rel=canonical]').href);
+    url.search = new URLSearchParams({ lang: isEnglish() ? 'en' : 'zh', agent: active, used: values[active] });
+    return url.href;
+  }
+  function updateAddress() {
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      history.replaceState(null, '', new URL(exampleLink()).search);
+    }
+  }
+  function clearShare() {
+    notice.textContent = '';
+    manual.hidden = true;
+  }
+  byId('copy').onclick = async () => {
+    const link = exampleLink();
+    clearShare();
+    try {
+      await navigator.clipboard.writeText(link);
+      if (link === exampleLink()) notice.textContent = isEnglish() ? 'Link copied' : '链接已复制';
+    } catch {
+      if (link !== exampleLink()) return;
+      notice.textContent = isEnglish() ? 'Copy this link manually' : '请手动复制此链接';
+      manual.value = link;
+      manual.hidden = false;
+      manual.select();
+    }
+  };
+  slider.onchange = updateAddress;
   function show(agent) {
+    active = agent;
     for (const name of Object.keys(values)) {
       byId(name).setAttribute('aria-pressed', String(name === agent));
     }
@@ -146,6 +193,8 @@
     }
     slider.value = values[agent];
     slider.oninput = () => {
+      clearShare();
+      document.querySelectorAll('.percent').forEach(el => { el.textContent = slider.value + '%'; });
       values[agent] = slider.valueAsNumber;
       byId(field).textContent = slider.value + '%';
       byId(field + 'Bar').style.width = slider.value + '%';
@@ -153,8 +202,8 @@
     };
     slider.oninput();
   }
-  for (const agent of Object.keys(values)) byId(agent).onclick = () => show(agent);
-  show('claude');
+  for (const agent of Object.keys(values)) byId(agent).onclick = () => { show(agent); updateAddress(); };
+  show(active);
 </script>
 </body>
 </html>
