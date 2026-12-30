@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to check your DeepSeek API balance in Brace | Brace</title>
+<meta name="description" content="Set up a DeepSeek profile on Windows, refresh your API balance and understand cached values, missing buttons and account changes.">
+<link rel="canonical" href="https://brace-lime.vercel.app/deepseek-balance.html">
+<link rel="alternate" hreflang="en" href="https://brace-lime.vercel.app/deepseek-balance.html">
+<link rel="alternate" hreflang="zh-CN" href="https://brace-lime.vercel.app/deepseek-balance.zh-CN.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to check your DeepSeek API balance in Brace">
+<meta property="og:description" content="Set up a DeepSeek profile on Windows, refresh your API balance and understand cached values, missing buttons and account changes.">
+<meta property="og:url" content="https://brace-lime.vercel.app/deepseek-balance.html">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Brace</a>
+  <a href="docs.html">User guide</a>
+  <a href="deepseek-balance.zh-CN.html" lang="zh-CN">简体中文</a>
+</nav>
+<main>
+  <header>
+    <span class="eyebrow">BRACE 0.6.0 / WINDOWS / DeepSeek</span>
+    <h1>How to check your DeepSeek API balance in Brace</h1>
+    <p>Click Balance beside the active profile in a local terminal. Brace queries the official DeepSeek balance endpoint on demand. Hover over the result to see the currency and age.</p>
+  </header>
+  <figure>
+    <div class="sample">
+      <b>10:00 · CNY 12.50</b>
+      <b>10:05 · Cached</b>
+      <b>10:10 · Hidden</b>
+    </div>
+    <figcaption><strong>Example</strong> · Example with no refresh. After five minutes Brace marks the amount as cached. After ten minutes it hides the old amount. Click again for a new reading.</figcaption>
+  </figure>
+  <h2>Connect the right account</h2>
+  <ol>
+    <li>Open <strong>Profiles</strong>, create a profile and choose <strong>AI endpoint… → DeepSeek</strong>. Check that <code>OPENAI_BASE_URL</code> is <code>https://api.deepseek.com/v1</code>.</li>
+    <li>Enter your key in <code>OPENAI_API_KEY</code> and mark it as a secret. Save the profile and select <strong>Use</strong>. New shells inherit its variables.</li>
+    <li>In a local tab, check the profile name before clicking <strong>Balance</strong>. Keep keys and account details out of screenshots and public discussions.</li>
+  </ol>
+  <h2>Troubleshoot the balance display</h2>
+  <details open>
+    <summary>The button is missing</summary>
+    <p>Switch from SSH to a local tab. Check that the active profile pairs the official HTTPS host with a saved secret key. A relay URL will not work.</p>
+  </details>
+  <details>
+    <summary>The amount looks outdated</summary>
+    <p>Click to refresh. Brace retries a network failure once and can show a cached result. An authentication error clears the amount immediately.</p>
+  </details>
+  <details>
+    <summary>The shell uses a different account</summary>
+    <p>Balance follows the active profile. An existing shell keeps its original environment. Open a new tab after switching profiles to align them.</p>
+  </details>
+  <h2>Related guides</h2>
+  <p><a href="claude-code-usage.html">Claude Code usage limits on Windows: what do 5h and 7d mean?</a></p>
+  <p><a href="codex-context.html">Codex context usage vs. total tokens on Windows</a></p>
+</main>
+<footer>
+  <a class="star" href="https://github.com/Albert0x/Brace">☆ Star Brace on GitHub</a>
+  <a href="usage.html?lang=en">Try the usage demo</a>
+  <a href="https://github.com/Albert0x/Brace/releases/latest">Download for Windows</a>
+</footer>
+</body>
+</html>

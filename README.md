@@ -26,6 +26,8 @@ Claude Code can report context, five-hour and weekly usage through statusLine. C
 
 For money, activate a profile with the official DeepSeek endpoint and a secret key. Click **Balance** in a local tab to query the official API. Hover for currency and age. Brace marks cached results after five minutes and hides them after ten. Changing the active profile does not change the environment of existing shells.
 
+**Windows guides** · [Claude Code limits](https://brace-lime.vercel.app/claude-code-usage.html) · [Codex context vs. tokens](https://brace-lime.vercel.app/codex-context.html) · [DeepSeek balance](https://brace-lime.vercel.app/deepseek-balance.html)
+
 [Changelog](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [Discussions](https://github.com/Albert0x/Brace/discussions) · [Report an issue](https://github.com/Albert0x/Brace/issues/new/choose)
 
 ## Features

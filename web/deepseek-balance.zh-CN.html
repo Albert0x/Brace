@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>如何在 Windows 终端查询 DeepSeek API 余额？ | Brace</title>
+<meta name="description" content="在 Brace 配置 DeepSeek 官方接口，查看余额和缓存时间，排查余额按钮缺失、刷新失败和切换账号的问题。">
+<link rel="canonical" href="https://brace-lime.vercel.app/deepseek-balance.zh-CN.html">
+<link rel="alternate" hreflang="en" href="https://brace-lime.vercel.app/deepseek-balance.html">
+<link rel="alternate" hreflang="zh-CN" href="https://brace-lime.vercel.app/deepseek-balance.zh-CN.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="如何在 Windows 终端查询 DeepSeek API 余额？">
+<meta property="og:description" content="在 Brace 配置 DeepSeek 官方接口，查看余额和缓存时间，排查余额按钮缺失、刷新失败和切换账号的问题。">
+<meta property="og:url" content="https://brace-lime.vercel.app/deepseek-balance.zh-CN.html">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Brace</a>
+  <a href="docs.html">使用指南</a>
+  <a href="deepseek-balance.html" lang="en">English</a>
+</nav>
+<main>
+  <header>
+    <span class="eyebrow">BRACE 0.6.0 / WINDOWS / DeepSeek</span>
+    <h1>如何在 Windows 终端查询 DeepSeek API 余额？</h1>
+    <p>在本地终端点击当前配置组旁的「余额」，Brace 才会向 DeepSeek 官方接口查询。鼠标悬停可查看币种和结果距今多久。</p>
+  </header>
+  <figure>
+    <div class="sample">
+      <b>10:00 · CNY 12.50</b>
+      <b>10:05 · 已缓存</b>
+      <b>10:10 · 已隐藏</b>
+    </div>
+    <figcaption><strong>示例</strong> · 假设 10 点查询后一直没有刷新。满 5 分钟后金额会标为缓存，满 10 分钟后旧金额会隐藏。再次点击即可重新查询。</figcaption>
+  </figure>
+  <h2>配置并核对账号</h2>
+  <ol>
+    <li>进入<strong>配置组</strong>，新建配置组并选择<strong>AI 端点… → DeepSeek</strong>。核对 <code>OPENAI_BASE_URL</code> 为 <code>https://api.deepseek.com/v1</code>。</li>
+    <li>在 <code>OPENAI_API_KEY</code> 中填写密钥，并标记为密钥。保存配置组，选择<strong>设为使用中</strong>。新终端会继承该组的环境变量。</li>
+    <li>在本地标签页核对配置组名称，再点击<strong>余额</strong>。不要在截图或公开讨论里贴出密钥和账户信息。</li>
+  </ol>
+  <h2>余额显示异常怎么办？</h2>
+  <details open>
+    <summary>找不到余额按钮</summary>
+    <p>从 SSH 切回本地标签页，检查生效配置组的地址是否为官方 HTTPS 地址，配对的密钥是否已保存并标为密钥。中转地址不适用。</p>
+  </details>
+  <details>
+    <summary>金额长时间没变化</summary>
+    <p>点击刷新。网络失败时 Brace 会重试一次，仍失败可能显示缓存金额。认证失败则立即清除旧金额。</p>
+  </details>
+  <details>
+    <summary>终端用的账号和余额对不上</summary>
+    <p>余额按当前生效配置组查询，已打开的 Shell 仍保留启动时的环境。切换配置组后新开一个标签页，让两边使用同一组配置。</p>
+  </details>
+  <h2>相关教程</h2>
+  <p><a href="claude-code-usage.zh-CN.html">Windows 上如何查看 Claude Code 的 5 小时和每周用量？</a></p>
+  <p><a href="codex-context.zh-CN.html">Codex 上下文占用和累计 Token 数有什么区别？</a></p>
+</main>
+<footer>
+  <a class="star" href="https://github.com/Albert0x/Brace">☆ 在 GitHub 收藏 Brace</a>
+  <a href="usage.html?lang=zh">体验用量演示</a>
+  <a href="https://github.com/Albert0x/Brace/releases/latest">下载 Windows 版</a>
+</footer>
+</body>
+</html>

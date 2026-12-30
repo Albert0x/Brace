@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 上如何查看 Claude Code 的 5 小时和每周用量？ | Brace</title>
+<meta name="description" content="在 Brace 启用 Claude Code 状态栏，分清上下文、5 小时和每周额度，排查用量或重置时间缺失。">
+<link rel="canonical" href="https://brace-lime.vercel.app/claude-code-usage.zh-CN.html">
+<link rel="alternate" hreflang="en" href="https://brace-lime.vercel.app/claude-code-usage.html">
+<link rel="alternate" hreflang="zh-CN" href="https://brace-lime.vercel.app/claude-code-usage.zh-CN.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Windows 上如何查看 Claude Code 的 5 小时和每周用量？">
+<meta property="og:description" content="在 Brace 启用 Claude Code 状态栏，分清上下文、5 小时和每周额度，排查用量或重置时间缺失。">
+<meta property="og:url" content="https://brace-lime.vercel.app/claude-code-usage.zh-CN.html">
+<meta property="og:image" content="https://brace-lime.vercel.app/pic/brace-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Brace</a>
+  <a href="docs.html">使用指南</a>
+  <a href="claude-code-usage.html" lang="en">English</a>
+</nav>
+<main>
+  <header>
+    <span class="eyebrow">BRACE 0.6.0 / WINDOWS / Claude Code</span>
+    <h1>Windows 上如何查看 Claude Code 的 5 小时和每周用量？</h1>
+    <p>5h 80% 表示 5 小时额度已用 80%。旁边的时间是距离重置还有多久。7d 表示每周用量，有独立的重置时间。</p>
+  </header>
+  <figure>
+    <div class="sample">
+      <b>Context 61%</b>
+      <b>5h 80% · 42m</b>
+      <b>7d 48% · 35h</b>
+    </div>
+    <figcaption><strong>示例</strong> · 这个例子中，5 小时额度还剩 20%，每周额度还剩 52%。Context 61% 表示当前对话已占用 61% 的上下文窗口。</figcaption>
+  </figure>
+  <h2>在 Brace 开启用量显示</h2>
+  <ol>
+    <li>打开<strong>设置 → 常规 → AI 用量</strong>，启用<strong>在状态栏显示 Claude 用量</strong>。采集脚本依赖 Node.js，会修改 <code>~/.claude/settings.json</code>。</li>
+    <li>如果已配置自定义 <code>statusLine</code>，想保留原有命令，请在替换提示处取消。选择强制接管会替换原命令。</li>
+    <li>在 Brace 本地标签页中重启 Claude Code。下一次收到回复后，查看当前标签页底部的状态栏。</li>
+  </ol>
+  <h2>为什么用量信息不全？</h2>
+  <details open>
+    <summary>完全没有数字</summary>
+    <p>确认选中的标签页里正在运行 Claude Code。如果 Brace 提示缺少 Node.js，在本地终端运行 <code>node --version</code> 检查。</p>
+  </details>
+  <details>
+    <summary>只看得到 Context</summary>
+    <p>只有 Claude Code 返回额度和重置时间时，Brace 才能显示相应字段。缺少数字不代表额度用完了。</p>
+  </details>
+  <details>
+    <summary>新开对话后额度没变</summary>
+    <p>新对话会改变上下文占用，5 小时和每周额度仍按各自的时间重置。</p>
+  </details>
+  <h2>相关教程</h2>
+  <p><a href="codex-context.zh-CN.html">Codex 上下文占用和累计 Token 数有什么区别？</a></p>
+  <p><a href="deepseek-balance.zh-CN.html">如何在 Windows 终端查询 DeepSeek API 余额？</a></p>
+</main>
+<footer>
+  <a class="star" href="https://github.com/Albert0x/Brace">☆ 在 GitHub 收藏 Brace</a>
+  <a href="usage.html?lang=zh">体验用量演示</a>
+  <a href="https://github.com/Albert0x/Brace/releases/latest">下载 Windows 版</a>
+</footer>
+</body>
+</html>
