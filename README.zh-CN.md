@@ -1,16 +1,28 @@
-# Brace
+# Brace · Windows 开发终端
 
-[![English](https://img.shields.io/badge/Language-English-0969da)](./README.md)
-[![简体中文](https://img.shields.io/badge/语言-简体中文-d73a49)](./README.zh-CN.md)
+在终端底部查看 **Claude Code 和 Codex 用量**，按需查询 **DeepSeek 余额**。同一个窗口还能看 Git 差异、连接 SSH、查数据库。
 
-Brace 是一款基于 Tauri、React、TypeScript、Rust 和 xterm.js
-构建的桌面终端应用。它在轻量级原生窗口中提供多终端标签、Shell
-选择、跟随工作目录的文件树、终端搜索、主题和自定义背景。
+[下载 Windows x64 版](https://github.com/Albert0x/Brace/releases/latest) · [使用指南](docs/USAGE.zh-CN.md) · [官网](https://brace-lime.vercel.app) · [English](README.md)
 
-> [!IMPORTANT]
-> **Brace 是一个 Windows 应用。** Shell 检测、工作目录上报、密钥存储、窗口装饰
-> 全部是按 Windows API 写的。macOS 和 Linux 不支持，目前也没有计划——代码在那边
-> 也许还能编译过，但那是巧合，不是承诺。
+[![Release](https://img.shields.io/github/v/release/Albert0x/Brace)](https://github.com/Albert0x/Brace/releases/latest) [![CI](https://github.com/Albert0x/Brace/actions/workflows/ci.yml/badge.svg)](https://github.com/Albert0x/Brace/actions/workflows/ci.yml) [![Downloads](https://img.shields.io/github/downloads/Albert0x/Brace/total)](https://github.com/Albert0x/Brace/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+![状态栏示例，分别显示上下文占用、5 小时和每周用量](web/pic/usage.png)
+
+## 第一次使用
+
+1. 在 Windows 10 或 11 上，从[正式发布页](https://github.com/Albert0x/Brace/releases/latest)下载并运行 `Brace_x.y.z_x64-setup.exe`。当前安装包没有 Windows 代码签名，请核对来源。
+2. 打开本地标签，启动已安装的 `codex`。有会话数据后，底部会显示上下文占用和 token 总数。
+3. 使用 Claude Code 时，先在设置的「常规」里开启 Claude 用量，再重启 Claude。已有自定义 statusLine 时，请先看[配置说明](docs/USAGE.zh-CN.md#claude)。
+
+![Brace 文件树和 PowerShell 终端](web/pic/home.png)
+
+### 用量和余额有什么区别？
+
+Claude Code 的 statusLine 可以提供上下文、5 小时和每周用量。Codex 数据来自本机会话日志。百分比表示已用比例。
+
+配置官方 DeepSeek 地址和密钥，激活配置组，再点击本地标签的**余额**。只有点击时才向官方接口查询，悬停可查看币种和查询时间。缓存满 5 分钟会标记，10 分钟后不再显示。切换配置组后，已有终端进程仍使用启动时的环境。
+
+[版本记录](CHANGELOG.md) · [安全与隐私](SECURITY.md) · [讨论区](https://github.com/Albert0x/Brace/discussions) · [反馈问题](https://github.com/Albert0x/Brace/issues/new/choose)
 
 ## 功能
 
@@ -24,18 +36,15 @@ Brace 是一款基于 Tauri、React、TypeScript、Rust 和 xterm.js
 - 会话恢复：重开自动还原上次的标签组（每个标签的 shell 与目录）
 - 内置主题和自定义背景
 - 支持 Tauri 的 Windows 桌面打包
+- SSH 标签与 SFTP 文件传输
+- 按 `Ctrl+Shift+K` 用 AI 起草命令，确认后自行执行
 
-## 安装
+<details>
+<summary>查看数据库工作区截图</summary>
 
-从 [发布页](https://github.com/Albert0x/Brace/releases/latest) 下载最新的
-`Brace_x.y.z_x64-setup.exe` 运行即可。
+![Database workspace](web/pic/database.png)
 
-> 首次启动时，Windows SmartScreen 可能弹出「Windows 已保护你的电脑」——
-> 因为安装包尚未做代码签名。点击 **更多信息 → 仍要运行** 继续。
-> 装好后 Brace 会自动更新。
-
-完整功能说明见 **[使用文档](docs/USAGE.zh-CN.md)**——标签与 Shell、双向文件树、AI
-用量显示、快捷键、主题与设置。
+</details>
 
 ## 技术栈
 
@@ -138,9 +147,9 @@ Pull Request、跨平台、安全和验证要求。
 
 ## 当前限制
 
-- 尚未配置自动化测试和持续集成。
-- Content Security Policy 当前处于关闭状态。
-- 尚未按不同 Shell 安全封装命令引用。
-- 应用元数据仍包含部分 Tauri 初始模板内容。
+- CMD 会展开双引号中的 %VAR%，含百分号的路径可能出现意外行为。
+- 修改环境配置组只影响新建终端，现有进程的环境保持不变。
+- 暂不支持在终端内直接显示图片。
+- 自动更新依赖有效的 latest.json，详见[发布指南](docs/RELEASING.md)。
 
-这些限制属于待解决的工程问题，不能将其理解为相关行为已经安全或得到支持。
+[查看路线图](docs/ROADMAP.md)
